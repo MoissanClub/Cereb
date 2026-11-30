@@ -1,0 +1,73 @@
+name: Bug report
+description: Something doesn't work as the docs say
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Security problems go privately through the Security tab instead
+        (SECURITY.md). If a robot moved unexpectedly, say so in the title.
+  - type: dropdown
+    id: board
+    attributes:
+      label: Board
+      options:
+        - Cereb carrier v2, XIAO ESP32-C3 (cereb-carrier-v2-c3)
+        - Cereb carrier v2, XIAO ESP32-C5 (cereb-carrier-v2-c5)
+        - Seeed bus servo board, XIAO ESP32-C3
+        - Seeed bus servo board, XIAO ESP32-C5
+        - Waveshare Bus Servo Driver HAT (A)
+        - Bare XIAO (Hub)
+        - Other (say below)
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version
+      description: The dashboard's Device tab, or the first lines the board prints on USB at boot.
+      placeholder: "0.7.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Role and mode
+      options:
+        - Node, paired (leader)
+        - Node, paired (follower)
+        - Node, wireless
+        - Node, wired
+        - Hub, bridge
+        - Hub, monitor
+        - Hub, dongle or hotspot (USB WiFi)
+        - Configuration Mode (dashboard)
+    validations:
+      required: true
+  - type: input
+    id: robot
+    attributes:
+      label: Robot and motor bus
+      placeholder: "SO-101, Feetech STS3215, TTL, 1,000,000 baud"
+  - type: input
+    id: host
+    attributes:
+      label: PC side
+      description: OS, and the software talking to Cereb with its version.
+      placeholder: "Ubuntu 24.04, lerobot 0.7.0 through cereb-wireless-bridge"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: Steps to reproduce, if you have them.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and diagnostics
+      description: |
+        The board's USB output, the host tool's output, and if you can, the diagnostics file
+        from the dashboard's Device tab (Download diagnostics; it holds no passwords) or
+        `cereb-report fetch PORT`. Drag files in here.
+      render: text

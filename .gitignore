@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+firmware/src/system/build_time.cpp
+host/**/*.log
+*.egg-info/
+
+# --- KiCad (hardware/) ---
+*.kicad_prl
+*.lck
+hardware/**/~*
+hardware/**/.history/
+hardware/**/*-backups/
+hardware/**/_autosave-*
+fp-info-cache
+hardware/**/*.bak
+.DS_Store
+# project-local snapshots (use git tags instead)
+hardware/*/*/backups/
+# generated fab outputs: regenerate with <board>/tools/make_fab.sh; attach to the GitHub release when ordering
+hardware/*/*/fab/
+hardware/*/*/fab.drc.rpt
+hardware/*/*/bom.csv
+
+# Claude Code personal settings
+.claude/settings.local.json

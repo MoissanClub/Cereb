@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cereb"
+version = "0.0.0"  # the host tools aren't versioned separately; see ../firmware/VERSION
+description = "Host-PC tools for Project Cereb (ESP-NOW teleoperation bridge for SO-101 arms / LEAP Hand)"
+requires-python = ">=3.10"
+dependencies = ["pyserial>=3.5"]
+
+[project.optional-dependencies]
+# Hardware tests drive real servos through the vendor SDKs.
+servos = ["feetech-servo-sdk", "dynamixel-sdk"]
+
+[project.scripts]
+cereb-ota = "cereb.tools.ota_update:main"
+cereb-list-nodes = "cereb.tools.list_nodes:main"
+cereb-paired-monitor = "cereb.tools.paired_monitor:main"
+cereb-wireless-bridge = "cereb.tools.wireless_serial_bridge:main"
+cereb-usb-wifi = "cereb.tools.usb_wifi:main"
+cereb-report = "cereb.tools.report:main"
+
+[tool.setuptools.packages.find]
+include = ["cereb*"]

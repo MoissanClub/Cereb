@@ -1,0 +1,56 @@
+# The offline checks (tools/check.sh) on every push to master and every pull request: each board's
+# firmware build, then the native C++ tests, the reference checks against lerobot,
+# scservo_sdk and dynamixel_sdk, the host package and unit tests, and the REUSE license check.
+name: check
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    name: build every board
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      # One job for all boards: tools/pio.sh installs the pinned pioarduino platform on first use
+      # (about 5 minutes from nothing, 2026-11-29). Not cached: its PlatformIO home is ~7 GB,
+      # near GitHub's 10 GB cache limit and slower to restore than to download.
+      - name: Build (pio run builds every env in firmware/platformio.ini)
+        run: tools/pio.sh run -d firmware
+
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"  # lerobot needs >= 3.12
+          cache: pip
+          cache-dependency-path: .github/workflows/check.yml
+      - name: Install the reference packages
+        run: |
+          python -m pip install --upgrade pip
+          # CPU-only torch: lerobot needs it, CUDA wheels would only make this slow.
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          # lerobot 0.7 talks to Feetech servos through rustypot; the packet check compares
+          # against Feetech's own scservo_sdk, so that comes separately.
+          python -m pip install "lerobot[feetech]==0.7.0" feetech-servo-sdk==1.0.0 \
+                                dynamixel-sdk==3.8.4 pyserial reuse==6.3.0
+      - name: tools/check.sh (no firmware builds; those are the jobs above)
+        run: tools/check.sh
+        env:
+          CHECK_BOARDS: ""
+          CHECK_STRICT: "1"
+          LEROBOT_PY: python
+          HOST_PY: python
+      - name: REUSE (license of every file)
+        run: reuse lint

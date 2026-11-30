@@ -1,0 +1,16 @@
+name: Feature or robot request
+description: A new robot, motor, board or feature
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you'd like
+      description: For a robot or motor, link its datasheet or protocol, and say which bus (TTL, RS-485, CAN) and baud rate.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What it's for
+      description: The setup you have in mind, and what you use today instead.

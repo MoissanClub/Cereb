@@ -1,0 +1,38 @@
+# Which license covers which files (https://reuse.software; check with `reuse lint`).
+# Later entries override earlier ones for the paths they match.
+version = 1
+
+# Software: firmware, host tools, scripts.
+[[annotations]]
+path = "**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 jrklab"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Documentation.
+[[annotations]]
+path = ["**/*.md", "docs/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 jrklab"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Hardware: board designs, footprints, symbols and their documentation.
+[[annotations]]
+path = "hardware/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 jrklab"
+SPDX-License-Identifier = "CERN-OHL-W-2.0"
+
+# The scripts that generate and check the boards are software.
+[[annotations]]
+path = ["hardware/**/*.py", "hardware/**/*.sh"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 jrklab"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Adapted from Seeed Studio's OPL KiCad library (CC BY-SA 4.0).
+[[annotations]]
+path = "hardware/lib/Cereb.pretty/XIAO-ESP32-C3-DIP-SMD.kicad_mod"
+precedence = "override"
+SPDX-FileCopyrightText = ["Seeed Studio", "2026 jrklab"]
+SPDX-License-Identifier = "CC-BY-SA-4.0"

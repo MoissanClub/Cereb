@@ -1,0 +1,27 @@
+Project Cereb
+Copyright 2026 jrklab
+
+Licenses (REUSE.toml says which files each covers; full texts in LICENSES/):
+- Software (firmware, host tools, scripts): Apache License 2.0 (LICENSE)
+- Hardware (hardware/: board designs, footprints, symbols): CERN Open Hardware Licence
+  Version 2 - Weakly Reciprocal (hardware/LICENSE)
+- Documentation (docs/, *.md): Creative Commons Attribution 4.0 (docs/LICENSE)
+
+Third-party material in this repository:
+
+- hardware/lib/Cereb.pretty/XIAO-ESP32-C3-DIP-SMD.kicad_mod: adapted from Seeed Studio's OPL
+  KiCad library. Creative Commons Attribution-ShareAlike 4.0; this file stays under that
+  license. https://github.com/Seeed-Studio/OPL_Kicad_Library
+- The boards also use KiCad's standard footprints and 3D models (CC BY-SA 4.0 with an
+  exception for designs that use them), which are not copied into this repository.
+
+Used at build time, not included here:
+
+- Arduino-ESP32 (GNU LGPL 2.1), linked into every firmware image. The firmware's complete
+  source is in this repository, so a firmware image can be rebuilt and relinked with a changed
+  Arduino-ESP32. https://github.com/espressif/arduino-esp32
+- ESP-IDF (Apache License 2.0). https://github.com/espressif/esp-idf
+- ArduinoJson (MIT). https://github.com/bblanchon/ArduinoJson
+- pyserial (BSD-3-Clause) for the host tools.
+
+"Cereb" and the Cereb logo are not licensed under any of the licenses above.
