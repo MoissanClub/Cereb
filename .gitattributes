@@ -1,5 +1,0 @@
-# Left out of the public release (git archive): notes for the Claude Code agent.
-CLAUDE.md export-ignore
-.claude/ export-ignore
-tools/export_denylist.txt export-ignore
-tools/export_allowlist.txt export-ignore
