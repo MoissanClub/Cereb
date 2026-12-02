@@ -12,6 +12,16 @@ Once saved, it starts in **Run Mode**: no WiFi network or dashboard, [ESP-NOW](h
 4. **Save & reboot.** The board restarts in Run Mode with those settings.
 5. **Repeat** for every other board.
 
+**Node**, in each mode:
+
+<table><tr><th>Wired</th><th>Wireless</th><th>Paired</th></tr><tr><td valign="top"><img src="../images/dashboard-setup-node-wired.png" width="220" alt="Setup tab: Node, Wired"></td><td valign="top"><img src="../images/dashboard-setup-node-wireless.png" width="220" alt="Setup tab: Node, Wireless"></td><td valign="top"><img src="../images/dashboard-setup-node-paired.png" width="220" alt="Setup tab: Node, Paired"></td></tr></table>
+
+**Hub**, in each mode:
+
+<table><tr><th>Bridge</th><th>Monitor</th><th>Dongle</th><th>Hotspot</th></tr><tr><td valign="top"><img src="../images/dashboard-setup-hub-bridge.png" width="180" alt="Setup tab: Hub, Bridge"></td><td valign="top"><img src="../images/dashboard-setup-hub-monitor.png" width="180" alt="Setup tab: Hub, Monitor"></td><td valign="top"><img src="../images/dashboard-setup-hub-dongle.png" width="180" alt="Setup tab: Hub, Dongle"></td><td valign="top"><img src="../images/dashboard-setup-hub-hotspot.png" width="180" alt="Setup tab: Hub, Hotspot"></td></tr></table>
+
+Screenshots: the dashboard on a phone, from [`tools/dashboard_preview.py`](../../tools/dashboard_preview.py)'s sample data; `node tools/dashboard_screenshots.mjs` makes them again.
+
 Roles and modes ([architecture.md, "At a glance"](../architecture.md#at-a-glance)):
 
 - **Node:** `paired` (a leader arm drives a follower directly; no Hub, or a `monitor` Hub to
@@ -124,6 +134,8 @@ From the PC, with the [host tools](getting-started.md#install-the-host-tools):
 - **Monitor Hub:** `cereb-paired-monitor --hub-port PORT` shows the pair it hears.
 
 ## Scanning the motor bus
+
+<img src="../images/dashboard-tools-scan.png" width="240" alt="Tools tab: Scan bus found 6 servos">
 
 The **Scan bus** button (Tools tab, nodes only) finds what is on the board's motor bus. It
 pings every ID (0-252) in Feetech/Dynamixel 1.0 format at 1M, 500k, 115,200 and 57,600 baud,
