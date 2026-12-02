@@ -1,5 +1,7 @@
 # Wired mode (USB passthrough to the motor bus)
 
+> **New to this?** Start with the [quickstart](../quickstart/wired.md); this page is the reference.
+
 In `wired` mode a node is a plain USB-to-servo-bus adapter, a drop-in replacement for a ROBOTIS
 U2D2 or a Feetech FE-URT-1. Whatever the PC sends on the node's USB serial port goes onto the
 motor bus, and the servos' replies come back, byte for byte. Host software

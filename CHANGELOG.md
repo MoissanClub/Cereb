@@ -16,6 +16,11 @@ boards on different protocol versions don't talk to each other.
   scan and the Device tab (configuring.md and each mode's guide). `tools/dashboard_screenshots.mjs`
   makes them from `tools/dashboard_preview.py` (new `--healthy`; it also shows the real firmware
   version now).
+- Docs: quickstarts, one short page per goal (`docs/quickstart/`: wireless + lerobot, leader →
+  follower with no PC, USB servo adapter, the Hub as the PC's WiFi, updating the firmware, a
+  diagnostics report), and
+  a "What do you want to do?" table at the top of the README. New `docs/guides/interfaces.md`:
+  TTL, RS-485 and CAN in one place. The detailed guides stay as the reference.
 
 ## 0.8.1 (2026-11-30)
 

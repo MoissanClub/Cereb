@@ -1,5 +1,7 @@
 # Firmware updates over the air, and release images
 
+> **New to this?** Start with the [quickstart](../quickstart/update.md); this page is the reference.
+
 A board running firmware 0.3.0 or later updates over WiFi, Node or Hub alike, and keeps its
 settings. A new board, or one on older firmware, is flashed over USB once
 ([getting-started.md](getting-started.md#flashing-a-release-image)).
