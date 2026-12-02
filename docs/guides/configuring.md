@@ -1,127 +1,90 @@
-# Configuring a board (Configuration AP Mode → Run Mode)
+# Configuring a board (Configuration Mode → Run Mode)
 
-A freshly-flashed board hosts its own SoftAP (`Cereb-XXXX`, named from its MAC) and a web
-dashboard, since it hasn't been configured yet. The dashboard's first field is **device role**
-(Node or Hub) — everything else shown depends on that choice:
-
-- **Node**: arm type, pairing role, and **operating mode** (§6.5) — `paired` (direct
-  Leader/Follower link, no Hub needed, the original default behavior), `wireless` (opaque
-  motor-bus relay tunneled through a Hub), `wired` (the same relay over a literal USB cable, no
-  ESP-NOW at all).
-- **Hub**: operating mode — `bridge` (registers nodes, relays torque-limit/raw-relay traffic,
-  reports status telemetry — the original, only Hub behavior), `monitor` (passive, listens to
-  node-to-node traffic via WiFi promiscuous mode, never transmits anything), or the PC's own
-  WiFi: `dongle` (joins a WiFi network) or `hotspot` (runs one); see [usb-wifi.md](usb-wifi.md).
-
-Node mode and Hub mode aren't independent — `wireless` nodes need a `bridge` Hub, a `paired`
-pair pairs with a `monitor` Hub (or none at all), and `wired` needs no Hub at all.
-See architecture.md §6.5's mode-pairing table for the full reasoning; the dashboard's hint under
-the selected mode says which Hub mode it pairs with.
+A board that was never saved (new, or after an erase or a full image) starts in **Configuration
+Mode**: it runs its own WiFi network, `Cereb-XXXX` (named from its MAC), and a web dashboard.
+Once saved, it starts in **Run Mode**: no WiFi network or dashboard, [ESP-NOW](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/network/esp_now.html) only.
 
 ## The dashboard
 
-Join the board's `Cereb-XXXX` WiFi and open http://192.168.4.1/. It's made for a phone as well as
-a desktop browser, and follows the device's light or dark setting. The header names the board as
-saved (Node or Hub, the last four hex digits of its MAC); the dot turns grey when the board
-stops answering. Three tabs:
+1. **Join** the board's `Cereb-XXXX` WiFi (open, no password) from a phone or PC.
+2. **Open** http://192.168.4.1/.
+3. **Setup tab:** pick the role and mode, then the fields that mode uses (below).
+4. **Save & reboot.** The board restarts in Run Mode with those settings.
+5. **Repeat** for every other board.
 
-- **Setup:** role (Node/Hub) and mode, then only the fields that mode uses: arm role, arm type,
-  motor bus, baud rate or CAN bit rate. **Radio** (group, WiFi band,
-  channel) is folded; its line shows the current values. **Save & reboot** at the bottom
-  appears once something changed; with no changes it reads **Reboot**, which restarts into Run
-  Mode with the settings as they are. A board never saved before shows **Save & reboot** even
-  unchanged: it only leaves Configuration Mode once saved.
-- **Tools:** for a node, the motor-bus tools for the bus picked on Setup: **Scan bus** (TTL or
+Roles and modes ([architecture.md, "At a glance"](../architecture.md#at-a-glance)):
+
+- **Node:** `paired` (a leader arm drives a follower directly; no Hub, or a `monitor` Hub to
+  watch), `wireless` (the PC's motor bus over the air, through a `bridge` Hub), `wired` (a USB
+  adapter for the motor bus; no radio).
+- **Hub:** `bridge` (the PC's USB link to `wireless` nodes), `monitor` (listens to a paired pair,
+  never transmits), or the PC's WiFi: `dongle` (joins a network) or `hotspot` (runs one); see
+  [usb-wifi.md](usb-wifi.md).
+
+The hint under the selected mode says which Hub mode it goes with.
+
+The page works on a phone or a desktop browser and follows the device's light or dark setting.
+The header names the board (Node or Hub, the last four hex digits of its MAC); its dot turns grey
+when the board stops answering. Three tabs:
+
+- **Setup:** role and mode, then only the fields that mode uses: arm role, arm type, motor bus,
+  baud rate or CAN bit rate. **Radio** (group, WiFi band, channel) is folded; its line shows the
+  current values. **Save & reboot** appears once something changed; with no changes it reads
+  **Reboot**, which restarts into Run Mode as saved. A board never saved shows **Save & reboot**
+  even unchanged: it only leaves Configuration Mode once saved.
+- **Tools:** for a node, the tools for the motor bus picked on Setup: **Scan bus** (TTL or
   RS-485) with **Test** for each servo found, the RS-485 self-test, or CAN **Listen**,
-  **Self-test** and **Watch PiPER**. **Identify** drives the
-  LED on any board that has one.
-- **Device:** firmware, board, chip, MAC and running slot, and the firmware update (OTA).
+  **Self-test** and **Watch PiPER**. **Identify** drives the LED on boards that have one.
+- **Device:** firmware, board, chip, MAC and running slot, diagnostics, and the firmware update
+  ([ota-and-releases.md](ota-and-releases.md)).
 
-The page only uses the JSON API below (`/api/settings` and the others), which scripts can call
-directly. To work on the page itself without a board: `python3 tools/dashboard_preview.py`
-serves it with a fake API at http://localhost:8080/.
+Which settings each node mode uses:
 
-1. Connect a PC WiFi adapter to that board's `Cereb-XXXX` network.
-2. Configure it. For a `paired` node (the common case, two nodes paired directly):
-   ```bash
-   curl -X POST -H "Content-Type: application/json" \
-     http://192.168.4.1/api/settings \
-     -d '{"device_role":"NODE","device_type":"MOCK","node_mode":"PAIRED","role_pinned":"AUTO"}'
-   ```
-   `device_role`: `NODE` or `HUB`.
-   `device_type` (Node only): `MOCK` (Phase 1, no real motors), `SO101_ARM`, or `LEAP_HAND`.
-   `node_mode` (Node only): `PAIRED`, `WIRELESS` or `WIRED` (§6.5). A board saved in the
-   removed `CONTROLLER` mode starts as `PAIRED`.
-   `role_pinned` (Node, `paired` mode only): `AUTO` (negotiate via pairing, recommended for two
-   nodes), `LEADER`, or `FOLLOWER` (pin explicitly — needed for 3+ nodes, e.g. bimanual, where
-   auto-negotiation's MAC-comparison stand-in doesn't generalize past a single pair).
-   `hub_mode` (Hub only): `BRIDGE` or `MONITOR`.
-   `group` (Node and Hub): 0-255, default 0 — see "Groups" below.
-   `motor_bus` (Node only): `TTL` (default), `CAN` or `RS485`. The dashboard offers only the
-   buses the board has, so this setting only appears on the v2 carriers. `RS485` runs every
-   node mode, exactly as `TTL` does, through the board's SP3485 (Dynamixel -R, Pro and P-series
-   servos). `CAN` is accepted only with `node_mode` `WIRED` for now. In wired CAN mode the USB
-   port speaks slcan: `slcand` on Linux makes it a SocketCAN interface, and python-can's
-   `slcan` interface opens it on any OS (docs/roadmap.md, phase 1). The channel starts closed,
-   at `can_bitrate`, until the host opens it.
-   `can_bitrate` (`CAN` only): 100000, 125000, 250000, 500000, 800000 or 1000000 (default,
-   what CAN arms use). `baud_rate` applies to the TTL and RS-485 buses.
-   Which settings each node mode uses (the dashboard shows only these):
-   | mode | arm type | role | group | baud |
-   |---|---|---|---|---|
-   | paired | yes (SO-101; Mock) | yes | yes | yes |
-   | wireless | no (label in the node list) | only names the PC link (`leader-XXXX`) | yes | yes |
-   | wired | no | no | no (no radio) | yes |
-   Names are exact and upper-case. A field left out takes its default; a name the board doesn't
-   know (`SO101`, `hub`) is refused with HTTP 400 naming the field and its allowed values, and
-   nothing is saved.
-3. The board saves this and reboots. On this and every subsequent boot, it now enters **Run
-   Mode** instead: no SoftAP, no web dashboard, ESP-NOW only. This is also what removes a real
-   bug found in §4.2.2 of the spec — a WebServer running continuously can stall ESP-NOW
-   processing on this single-core chip badly enough to look like a dropped connection.
-4. Repeat for every other board.
+| Mode | Arm type | Role | Group | Baud |
+|---|---|---|---|---|
+| paired | yes ([SO-101](https://github.com/TheRobotStudio/SO-ARM100)) | yes: Auto, Leader or Follower | yes | yes |
+| wireless | no (only a label in the node list) | only names the PC link (`leader-XXXX`) | yes | yes |
+| wired | no | no | no (no radio) | yes |
 
-**To get back into Configuration Mode** on an already-configured node (e.g. to change its
-settings) without erasing flash: watch its serial output right after a reset —
+- **Role (paired):** Auto negotiates between two nodes; pin Leader and Follower for more than
+  two nodes (for example two pairs side by side, with [groups](#groups-several-sets-of-boards-side-by-side)).
+- **Motor bus:** TTL, RS-485 or CAN; only the buses the board has (RS-485 and CAN: the v2
+  carriers). RS-485 runs every node mode, as TTL does. CAN runs in wired mode (slcan over USB)
+  and wireless mode, not yet paired ([can.md](can.md)).
 
-```bash
-pio device monitor --port /dev/ttyACM0
-# or: python3 -c "import serial; s=serial.Serial('/dev/ttyACM0', 115200); print(s.read(500))"
-```
+The page only uses the JSON API ([below](#api)), which scripts can call too. To work on the page
+without a board: `python3 tools/dashboard_preview.py` serves it with a fake API at
+http://localhost:8080/.
 
-— and within 2 seconds of the prompt `type 'config' + Enter to re-enter Configuration AP
-Mode...`, type `config` and press Enter. This only affects the current boot, not NVS; save
-settings again via the dashboard to make a Configuration Mode stay persist.
+## Back into Configuration Mode
 
-**Or, without a serial connection:** hold the board's **BOOT** button. During that same
-2-second boot window it has the same effect as typing `config` + Enter. From a running Run
-Mode node, holding BOOT for 3 seconds reboots it straight back into Configuration Mode, no
-serial connection or button timing coordination with boot needed — see history/bring-up-notes.md §3.4.1
-for why this is safe to do (GPIO9 is also a boot-mode strapping pin, so it matters *when* it's
-read). On a XIAO ESP32-C5, PAIR (carrier) and the XIAO's own BOOT button both work; the
-hazard there is holding BOOT (GPIO28) across a reset.
+- **Over USB:** open the board's serial port at 115200
+  ([finding it](getting-started.md#finding-the-serial-port)), for example
+  `python3 -m serial.tools.miniterm PORT 115200`, and reset the board. Within 2 s of
+  `[main] configured; type 'config' + Enter, or press and hold the BOOT button, within 2s to
+  re-enter Configuration AP Mode for this boot...`, type `config` and press Enter.
+- **With the button:** hold it during that 2 s window, or hold it for 3 s in Run Mode. Which
+  button: PAIR on the v2 carriers (on a C5 carrier the XIAO's BOOT works too); the XIAO's BOOT on
+  the Seeed board and on a bare XIAO; BOOT (GPIO0) on the HAT.
+- **Never hold the button while the board resets or powers up:** it is also a boot strap (GPIO9
+  on the C3, GPIO28 on the C5, GPIO0 on the ESP32) and puts the chip in download mode
+  ([bring-up notes, §3.4.1](../history/bring-up-notes.md#341-hub-bridge-implementation-status-bench-validated-on-hardware)).
+- This lasts one boot; settings stay as saved until you save again.
 
-**LED:** the board's single firmware-controllable LED shows which mode/state a node is in:
-solid on = Configuration AP Mode, slow blink = Run Mode (unpaired), fast blink = Run Mode
-(paired) — confirmed on hardware, on all three bench units. Run Mode starts with the mode's
-blink code (1-4 blinks, "Choosing the run mode with the BOOT button" below). If it still looks wrong, make sure
-you have the latest firmware: see history/bring-up-notes.md §3.4.1 for three real, compounding bugs this
-tripped during bring-up — Arduino-ESP32's `LED_BUILTIN` wrongly assumes GPIO8 is a WS2812 RGB
-LED needing a special driver (it's actually a plain GPIO LED on these "ESP32-C3 SuperMini"
-boards; fixed via `config.h`'s `PIN_STATUS_LED` instead of `LED_BUILTIN`), plus these boards'
-LED being wired active-LOW (`LOW` lights it), the reverse of the original assumption.
+## LED
 
-The Hub has the same kind of indicator: solid on while waiting for the first node to register,
-fast blink (same rate as a paired node) once at least one node is registered. If it stays
-blinking after every node has actually disconnected, make sure you have the latest Hub
-firmware too — see history/bring-up-notes.md §3.4.1 for a real bug this tripped (the Hub's node registry
-never forgot a node once registered, so the LED and ANNOUNCE throttling could both stay stuck
-thinking a node was still there after it was gone).
+Boards with a status LED (the v2 carriers, the Seeed board with a C5) show the state; the HAT
+and the Seeed board with a C3 have none (use USB serial or the dashboard).
+
+- **Node:** solid = Configuration Mode; slow blink = Run Mode, unpaired; fast blink = Run Mode,
+  paired. Run Mode starts with the mode's blink code (1-4 blinks,
+  [below](#choosing-the-run-mode-with-the-boot-button)).
+- **Hub:** solid while waiting for the first node; fast blink once a node has registered.
 
 ## Groups: several sets of boards side by side
 
 Every board has a **group** number (0-255, default 0; the dashboard's Group field, or `group`
-in the settings JSON above). Each packet a board sends carries it, and a board ignores every
+in the [API](#api)). Each packet a board sends carries it, and a board ignores every
 packet from another group, so it only pairs with, registers with or monitors boards of its own
 group:
 
@@ -138,8 +101,7 @@ board's status line shows its group and how many packets it dropped from other g
 
 ## Verifying it's working
 
-Watch a board's own serial output (`pio device monitor --port /dev/ttyACM0`, or any serial
-terminal at 115200 baud): in Run Mode it prints a status line every 2 seconds, for example
+Watch a board's USB serial output at 115200 baud (`python3 -m serial.tools.miniterm PORT 115200`): in Run Mode it prints a status line every 2 seconds, for example
 
 ```
 [status] group 0, paired leader: poses sent 1520, feedback received 1519, arm errors 0, rx queue drops 0, round_trip_us=2138
@@ -151,14 +113,15 @@ terminal at 115200 baud): in Run Mode it prints a status line every 2 seconds, f
 - `group` — this board's group; `other-group packets` — packets heard from other groups and
   ignored (see "Groups" above).
 - `paired leader`/`paired follower` — paired; poses and feedback should both climb at 50/s.
-- `round_trip_us` — node-to-node ESP-NOW latency (§4.2).
+- `round_trip_us` — node-to-node ESP-NOW latency ([architecture.md §4.2](../architecture.md#42-time-sync)).
 - `hub=registered` — a wireless node found its group's bridge Hub.
 
 Wired mode prints no status line, since its serial port carries the motor bus.
 
-From the PC, with a WiFi adapter connected to either node's dashboard (Configuration Mode) or
-the Hub's serial port (Run Mode), confirm telemetry is flowing — see [history/measurements.md](../history/measurements.md)
-for the exact commands, which double as functional checks.
+From the PC, with the [host tools](getting-started.md#install-the-host-tools):
+
+- **Bridge Hub:** `cereb-list-nodes PORT` lists the nodes registered with it.
+- **Monitor Hub:** `cereb-paired-monitor --hub-port PORT` shows the pair it hears.
 
 ## Scanning the motor bus
 
@@ -173,7 +136,7 @@ For each servo it reports the protocol, baud rate, ID, model number (and its nam
 e.g. `STS3215` = 777, `XC330-M288` = 1240) and present input voltage. When the bus looks like
 one of the supported robots -- 6 Feetech servos at IDs 1-6 (SO-101) or 16 Dynamixels (LEAP
 Hand), all at one baud rate -- it suggests that arm type and baud rate; **Use these settings**
-fills them in, and Save & Reboot keeps them. It cannot tell a leader arm from a follower, or
+fills them in, and **Save & reboot** keeps them. It cannot tell a leader arm from a follower, or
 check calibration.
 
 `POST /api/scan_bus` returns the same as JSON:
@@ -247,7 +210,8 @@ gripper's opening and torque.
 - **Bit rate:** the one the form shows (Listen finds it). Values more than a second old are
   greyed; the panel closes its listener when you press Close, after 5 s without the page, or
   when Listen or Self-test runs.
-- **Decoding:** as piper_sdk 0.6.2 (`motor/piper_watch.cpp` lists the IDs and units).
+- **Decoding:** as [piper_sdk](https://github.com/agilexrobotics/piper_sdk) 0.6.2
+  ([`piper_watch.cpp`](../../firmware/src/motor/piper_watch.cpp) lists the IDs and units).
 - `POST /api/piper` with `{"can_bitrate":1000000}` returns
   `{"ok":true,"bitrate":1000000,"fps":N,"frames":N,"piper_frames":N,"last_frame_ms":N,"status":{...},"joints":[{"deg":N,"current_a":N,"motor_c":N,"driver_c":N,"flags":N,...}x6],"gripper":{...}}`;
   `{"release":true}` closes it.
@@ -280,10 +244,9 @@ JP4 at both ends and fit R21/R22 on one board.
 
 ## Choosing the run mode with the BOOT button
 
-In Configuration Mode the BOOT button picks the run mode without the dashboard. On the v2
-carriers this is SW1 "PAIR" (D9). On a XIAO ESP32-C5 the XIAO's own BOOT button works the same
-as PAIR, with or without the carrier. Press it only once the board is running: held during a
-reset (or while plugging in), it puts the C5 into download mode instead.
+In Configuration Mode the button picks the run mode without the dashboard. Which button:
+[Back into Configuration Mode](#back-into-configuration-mode). Press it only once the board is
+running: held during a reset (or while plugging in), it puts the chip in download mode.
 
 | Gesture | Result |
 |---|---|
@@ -346,7 +309,7 @@ staying on 6`). It does this again whenever the pair goes quiet for 3 s.
 Auto judges channels by the WiFi networks it can see. Interference from things that aren't
 WiFi networks (it came in bursts in our tests) doesn't show up in that scan; on our bench
 channel 1, which Auto picks there, did far better than channel 6 (3 vs 184 failed reads in 30
-minutes, `docs/history/measurements.md`).
+minutes, [measurements.md](../history/measurements.md)).
 
 ## WiFi band
 
@@ -361,7 +324,7 @@ boards, and a 2.4 GHz-only board refuses `"5G"` (HTTP 400).
   channels allowed nearly everywhere without radar detection. Followers and wireless nodes hop
   through those four.
 - ESP-NOW sends at **6 Mbps** on both bands (`CEREB_ESPNOW_PHY_RATE`,
-  `CEREB_ESPNOW_PHY_RATE_5G` in `config.h`). Range is shorter on 5 GHz; the band is usually
+  `CEREB_ESPNOW_PHY_RATE_5G` in [`config.h`](../../firmware/include/config.h)). Range is shorter on 5 GHz; the band is usually
   much quieter.
 - Configuration Mode's dashboard network stays on 2.4 GHz whatever the band is set to, so any
   phone or laptop can join it. Its channel scan covers 2.4 GHz only.
@@ -370,3 +333,34 @@ boards, and a 2.4 GHz-only board refuses `"5G"` (HTTP 400).
   - **Before 2026-10-30:** the C5 also scanned 5 GHz, ran past the scan timeout twice, and took
     26 s.
 - The boot log shows the band (`[radio] band 5 GHz`); status lines show the channel.
+
+## API
+
+The dashboard's JSON API, in [`firmware/src/system/web_gateway.cpp`](../../firmware/src/system/web_gateway.cpp):
+`GET`/`POST /api/settings`, `GET /api/status`, `GET /api/info`, and the tools above. A paired
+node, for example:
+
+```bash
+curl -X POST -H "Content-Type: application/json" http://192.168.4.1/api/settings \
+  -d '{"device_role":"NODE","device_type":"SO101_ARM","node_mode":"PAIRED","role_pinned":"AUTO"}'
+```
+
+- `device_role`: `NODE` or `HUB`.
+- `device_type` (Node): `MOCK` (no motors), `SO101_ARM` or `LEAP_HAND`.
+- `node_mode` (Node): `PAIRED`, `WIRELESS` or `WIRED`. A board saved in the removed `CONTROLLER`
+  mode starts as `PAIRED`.
+- `role_pinned` (Node, paired): `AUTO`, `LEADER` or `FOLLOWER`.
+- `hub_mode` (Hub): `BRIDGE`, `MONITOR`, `DONGLE` or `HOTSPOT`; the WiFi fields of the last two
+  (`dongle_ssid`, `dongle_band`, `hotspot_ssid`, ...): [usb-wifi.md](usb-wifi.md).
+- `group`: 0-255, default 0 ([Groups](#groups-several-sets-of-boards-side-by-side)).
+- `channel`, `wifi_band`: [Radio channel](#radio-channel), [WiFi band](#wifi-band).
+- `motor_bus` (Node): `TTL` (default), `RS485` or `CAN`; `RS485` and `CAN` only on boards that
+  have them, `CAN` only with `WIRED` or `WIRELESS`.
+- `baud_rate` (TTL, RS-485): default 1000000.
+- `can_bitrate` (CAN): 100000, 125000, 250000, 500000, 800000 or 1000000 (default). In wired CAN
+  mode the USB port speaks slcan, and the channel starts closed until the host opens it
+  ([can.md](can.md)).
+
+Names are exact and upper-case. A field left out takes its default; an unknown value (`SO101`,
+`hub`) is refused with HTTP 400 naming the field and its allowed values, and nothing is saved.
+The board then restarts in Run Mode.

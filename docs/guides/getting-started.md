@@ -1,91 +1,102 @@
-# Getting started: prerequisites, building and flashing
+# Getting started: boards, host tools, flashing
 
-## Prerequisites
+## What you need
 
-- At least two supported boards (a Hub + at least one node; the full bench setup used
-  throughout this project's development is two nodes + one Hub), each connected over USB:
+- **Boards:** one for wired mode; two nodes for paired mode; a Hub plus one or more nodes for
+  wireless mode. Each connected over USB to flash it.
 
-  | Board | PlatformIO env | Hardware | Notes |
+  | Board | PlatformIO env | Hardware version | Notes |
   |---|---|---|---|
-  | Cereb carrier v2 (XIAO ESP32-C3 soldered on; [`hardware/carrier-v2/`](../../hardware/carrier-v2/README.md)) | `cereb-carrier-v2-c3` | `v2` | TTL, RS-485 and CAN; run on hardware in wired mode, as a paired-mode SO-101 follower and on CAN. Called `cereb-carrier-v2` before 2026-11-29 |
-  | Cereb carrier v2 with a XIAO ESP32-C5 instead | `cereb-carrier-v2-c5` | `v2` | dual-band: ESP-NOW on 2.4 or 5 GHz ([configuring.md](configuring.md), "WiFi band"); run on hardware in wired mode, as a paired-mode SO-101 follower, and on CAN |
+  | Cereb carrier v2 with a XIAO ESP32-C3 ([`hardware/carrier-v2/`](../../hardware/carrier-v2/README.md)) | `cereb-carrier-v2-c3` | `v2` | TTL, RS-485 and CAN; run on hardware in wired mode, as a paired-mode [SO-101](https://github.com/TheRobotStudio/SO-ARM100) follower and on CAN. Called `cereb-carrier-v2` up to 0.7.0 |
+  | Cereb carrier v2 with a XIAO ESP32-C5 | `cereb-carrier-v2-c5` | `v2` | as the C3 carrier, plus [ESP-NOW](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/network/esp_now.html) on 2.4 or 5 GHz ([configuring.md](configuring.md#wifi-band)) |
   | [Waveshare Bus Servo Driver HAT (A)](https://www.waveshare.com/bus-servo-driver-hat-a.htm) | `ws-bus-servo-hat-a` | `A` | ESP32-WROOM-32; run on hardware as a paired-mode SO-101 leader |
-  | [Seeed Bus Servo Driver Board for XIAO](https://www.seeedstudio.com/Bus-Servo-Driver-Board-for-XIAO-p-6413.html) with a XIAO ESP32-C3 or C5 | `seeed-bus-servo-xiao-c3`, `seeed-bus-servo-xiao-c5` | `v1` | TTL bus only (automatic direction); works with a XIAO C3 (2026-11-29), C5 not yet run on hardware. Open the board's JP1/JP2 jumpers (its own USB-UART) with a XIAO fitted |
+  | [Seeed Bus Servo Driver Board for XIAO](https://www.seeedstudio.com/Bus-Servo-Driver-Board-for-XIAO-p-6413.html) with a XIAO ESP32-C3 or C5 | `seeed-bus-servo-xiao-c3`, `seeed-bus-servo-xiao-c5` | `v1` | TTL only (automatic direction); C3 run on hardware (2026-11-29), C5 not yet. Open the board's JP1/JP2 jumpers (its own USB-UART) with a XIAO fitted |
 
-  Released images (GitHub Releases, from 0.6.0) cover the two v2 carriers, the HAT and
-  the Seeed bus servo board (C3, C5)
-  ([ota-and-releases.md](ota-and-releases.md)). The hand-wired carrier v1 prototypes'
-  builds were removed on 2026-11-29. A Hub on a bare XIAO module (no carrier) uses the v2
-  image for its chip: `cereb-carrier-v2-c3` (C3) or `cereb-carrier-v2-c5` (C5).
+  - **A Hub on a bare XIAO** (no carrier) uses the carrier image for its chip:
+    `cereb-carrier-v2-c3` or `cereb-carrier-v2-c5`.
+  - **Hardware version** is part of the release file names and is checked on updates
+    ([ota-and-releases.md](ota-and-releases.md)).
+  - **The HAT:** set switch SW1 to ESP32. Its USB-C ("ESP32") port is a CH343 USB-UART: host
+    tools open it at 921600 (`--baud` to change); in wired mode it runs at the motor baud rate.
+    It feeds its input voltage straight to the servos.
+  - **Pins and features:** [`firmware/include/boards/`](../../firmware/include/boards/) and
+    [boards.md](../boards.md).
+- **To flash a release image:** [esptool](https://docs.espressif.com/projects/esptool/)
+  (`pip install esptool`).
+- **To build from source:** `python3` with `venv`. [`tools/pio.sh`](../../tools/pio.sh) installs
+  [PlatformIO](https://platformio.org/) on first use in its own home
+  (`~/.platformio-pioarduino`; an existing `~/.platformio` is untouched) and takes the same
+  arguments as `pio`. Every board builds on Arduino-ESP32 3.3 from the pioarduino platform.
+- **For wireless mode and the PC tools:** the host tools (next section).
 
-  Pins and features live in `firmware/include/boards/`. On the HAT, set switch SW1 to the
-  ESP32 position. Its USB-C ("ESP32") port is a CH343 USB-UART, so its serial speed is real:
-  host tools open Hub/node ports at 921600 (`--baud` to change), and in wired mode the port
-  runs at the motor baud rate, which is what lerobot and the motor SDKs open it at anyway.
-  The HAT feeds its input voltage straight to the servos.
-- [PlatformIO](https://platformio.org/) for building/flashing, through `tools/pio.sh` (same
-  arguments as `pio`). Every board builds on Arduino-ESP32 3.3 from the community pioarduino
-  platform, which PlatformIO's own `espressif32` platform doesn't ship. On first use the script
-  installs PlatformIO in its own venv and home (`~/.platformio-pioarduino`), so an existing
-  `~/.platformio` is never touched. Needs `python3` with `venv`.
-- Python 3 with `pyserial` installed, for everything under `host/`:
-  ```bash
-  pip install pyserial
-  ```
-- `esptool.py` ships with that PlatformIO install
-  (`~/.platformio-pioarduino/packages/tool-esptoolpy/esptool.py`) — used below for full chip
-  erases.
+## Install the host tools
+
+The host tools need Python 3.10 or later and [pyserial](https://pyserial.readthedocs.io/)
+(installed with them):
+
+```bash
+git clone https://github.com/jrklab/Cereb.git
+cd Cereb
+pip install -e host
+```
+
+This installs the `cereb` package and its commands ([`host/pyproject.toml`](../../host/pyproject.toml)):
+
+- `cereb-wireless-bridge`: a serial port for lerobot and the servo SDKs, through a Hub
+  ([wireless-lerobot.md](wireless-lerobot.md));
+- `cereb-list-nodes`, `cereb-paired-monitor`: what a bridge or monitor Hub sees;
+- `cereb-ota`: firmware updates over WiFi ([ota-and-releases.md](ota-and-releases.md));
+- `cereb-usb-wifi`: the Hub as the PC's WiFi ([usb-wifi.md](usb-wifi.md));
+- `cereb-report`: diagnostics and crash dumps ([troubleshooting.md](troubleshooting.md)).
+
+Without installing, scripts also run from the tree with `PYTHONPATH=host`.
+
+## Finding the serial port
+
+Plug the board in and look for the port that appears:
+
+- **Linux:** `/dev/ttyACM*` (XIAO boards, and usually the HAT's CH343; some drivers make it
+  `/dev/ttyUSB*`). `/dev/serial/by-id/` names stay the same across replugs. Your user needs
+  access to it (usually the `dialout` group).
+- **macOS:** `/dev/cu.usbmodem*`; the HAT may also show as `/dev/cu.wchusbserial*` with WCH's
+  driver.
+- **Windows:** `COMn` (Device Manager, "Ports").
+
+`python3 -m serial.tools.list_ports -v` (from pyserial) lists them on any OS.
 
 ## Flashing a release image
 
-Each GitHub Release has a `-full.bin` per board ([ota-and-releases.md](ota-and-releases.md)):
-bootloader, partition table and app in one file. Write it at 0x0 with
-[esptool](https://docs.espressif.com/projects/esptool/) (`pip install esptool`); this also
-clears any saved settings (the diagnostics history stays), so the board starts in
-Configuration Mode:
+1. **Download** the board's `cereb-X.Y.Z-<board>-full.bin` from the
+   [releases](https://github.com/jrklab/Cereb/releases) (file names:
+   [ota-and-releases.md](ota-and-releases.md#release-images)).
+2. **Write it at 0x0:**
+
+   ```bash
+   esptool --port PORT write-flash 0x0 cereb-X.Y.Z-<board>-full.bin
+   ```
+
+   The full image holds bootloader, partition table and app, and clears saved settings (the
+   diagnostics history stays), so the board starts in Configuration Mode.
+3. **Configure it:** [configuring.md](configuring.md). Later updates go over WiFi with the plain
+   `.bin`.
+
+## Building and flashing from source
+
+Every board runs the same image whatever its role or mode
+([architecture.md §6.5](../architecture.md#65-one-image-boot-roles-and-modes)).
 
 ```bash
-esptool --port /dev/ttyACM0 write-flash 0x0 cereb-X.Y.Z-<board>-full.bin
+tools/pio.sh run -d firmware -e cereb-carrier-v2-c3   # build only
+esptool --port PORT erase-flash                        # recommended first (below)
+tools/pio.sh run -d firmware -e cereb-carrier-v2-c3 -t upload --upload-port PORT
 ```
 
-Then configure it ([configuring.md](configuring.md)). Later updates go over WiFi with the
-plain `.bin`.
-
-## Building and flashing
-
-Every board (Node or Hub, whichever role you intend to configure it as) runs the identical
-binary — see spec §5 for Leader/Follower and §6.5 for Node vs. Hub.
-
-```bash
-tools/pio.sh run -d firmware -e cereb-carrier-v2-c3  # just build one board's image
-```
-
-**A full chip erase before flashing is strongly recommended.** Across extensive bench testing,
-a plain `pio run -t upload` (overwriting the app partition only) repeatedly left ESP-NOW/WiFi
-state in a way that caused unreliable pairing — a full erase reliably produced clean,
-stable behavior every time it was tried. The best-supported explanation (docs/architecture.md 
-Bring-Up Gotcha section at the end of §7): the ESP-IDF WiFi stack defaults to reusing cached
-RF/PHY calibration data from NVS rather than recalibrating from scratch, unless NVS was wiped
-— and this firmware's partition table has no dedicated `phy_init` partition, so that cached
-data (and the WiFi driver's own persisted connection state, since `WiFi.persistent(false)` is
-never called) shares the same 20KB NVS partition a plain reflash never touches. Find each
-board's port first (`ls /dev/ttyACM*`), then:
-
-```bash
-python3 ~/.platformio-pioarduino/packages/tool-esptoolpy/esptool.py --port /dev/ttyACM0 erase_flash
-tools/pio.sh run -d firmware -e cereb-carrier-v2-c3 -t upload --upload-port /dev/ttyACM0
-```
-
-The 4 MB boards (every C3 board and the HAT) use the `min_spiffs.csv` partition table, with two
-1.875 MB app slots, since the Arduino 3.3 image doesn't leave much room in the default table's
-1.25 MB ones. A board last flashed with firmware built on Arduino 2.0.17 has the old table:
-flash it once over USB (OTA doesn't change the partition table). Saved settings survive, since
-both tables put `nvs` in the same place, unless you erase the chip.
-
-Repeat for every other board (nodes and the Hub alike — flash the same binary to all of them)
-on its own port. Immediately after flashing, each board boots into **Configuration AP Mode**
-([configuring.md](configuring.md)) since its NVS settings are now blank.
-
-> The XIAO ESP32-C3 and C5 have no separate USB-UART bridge chip, only the native
-> USB-Serial-JTAG peripheral — `platformio.ini` already sets `ARDUINO_USB_CDC_ON_BOOT=1` to
-> route `Serial` onto it correctly. Without this, `Serial.print()` output silently goes nowhere.
+- **Erase first** (or flash a full image, which also clears settings): an upload keeps the
+  saved settings and cached radio calibration (NVS), which has caused unreliable pairing
+  ([troubleshooting.md](troubleshooting.md#full-chip-erase-vs-plain-reflash)). An erase also
+  clears the diagnostics history.
+- **After an erase** the board starts in Configuration Mode ([configuring.md](configuring.md));
+  after a plain upload it keeps its settings and starts in Run Mode.
+- **A full image from your own build:** `tools/full_image.sh <env> OUT.bin`
+  ([`tools/full_image.sh`](../../tools/full_image.sh)).
+- Repeat for every board, each on its own port.

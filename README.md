@@ -1,8 +1,10 @@
 # Cereb
 
 **A wireless link for robot arms and hands.** Cereb is ESP32 firmware (plus a carrier board) that
-sits on a robot's motor bus and carries it over the air with ESP-NOW. Use it instead of a USB
-servo adapter such as a ROBOTIS U2D2 or a Feetech URT-1: lerobot and the servo SDKs talk to the
+sits on a robot's motor bus and carries it over the air with
+[ESP-NOW](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/network/esp_now.html).
+Use it instead of a USB servo adapter such as a ROBOTIS U2D2 or a Feetech URT-1:
+[lerobot](https://github.com/huggingface/lerobot) and the servo SDKs talk to the
 robot unchanged, without a USB cable to it. A leader arm can also drive a follower arm directly,
 with no PC at all.
 
@@ -43,9 +45,9 @@ before relying on it.
 
 | Robot | Motors | Tested | Not yet |
 |---|---|---|---|
-| SO-101 (lerobot) | Feetech STS3215, TTL | wired, wireless with lerobot, paired leader/follower | |
+| [SO-101](https://github.com/TheRobotStudio/SO-ARM100) (lerobot) | Feetech STS3215, TTL | wired, wireless with lerobot, paired leader/follower | |
 | LEAP Hand | Dynamixel XL330, TTL, 4 Mbaud | wireless with `dynamixel_sdk` | paired mode (SO-101 only so far) |
-| AgileX PiPER | CAN, 1 Mbit/s | wired CAN (slcan) and wireless CAN with `piper_sdk`, slow joint moves | paired with a CAN follower; SO-101 leader driving a real PiPER |
+| AgileX PiPER | CAN, 1 Mbit/s | wired CAN (slcan) and wireless CAN with [`piper_sdk`](https://github.com/agilexrobotics/piper_sdk), slow joint moves | paired with a CAN follower; SO-101 leader driving a real PiPER |
 | RS-485 servos (Dynamixel -R and others) | RS-485 | the board's own loopback and board-to-board tests | a real RS-485 servo |
 
 ## Hardware
@@ -63,22 +65,25 @@ Pins and details: [docs/boards.md](docs/boards.md).
 
 ## Quick start
 
-1. **Flash a board.** Each [release](../../releases) has, per board, a `-full.bin` image for a new
-   board over USB, and a plain `.bin` for updates over WiFi. With
-   [esptool](https://docs.espressif.com/projects/esptool/) (`pip install esptool`):
+1. **Flash a board.** Each [release](https://github.com/jrklab/Cereb/releases) has, per board, a
+   `-full.bin` image for a new board over USB, and a plain `.bin` for updates over WiFi. With
+   [esptool](https://docs.espressif.com/projects/esptool/) (`pip install esptool`), and the
+   board's serial port as PORT
+   ([finding it](docs/guides/getting-started.md#finding-the-serial-port)):
 
    ```bash
-   esptool --port /dev/ttyACM0 write-flash 0x0 cereb-X.Y.Z-seeed-bus-servo-xiao-c3-hwv1-full.bin
+   esptool --port PORT write-flash 0x0 cereb-X.Y.Z-seeed-bus-servo-xiao-c3-hwv1-full.bin
    ```
 
    The full image also clears saved settings. To build from source instead:
-   `tools/pio.sh run -d firmware -e <image> -t upload --upload-port /dev/ttyACM0`
+   `tools/pio.sh run -d firmware -e <image> -t upload --upload-port PORT`
    ([getting started](docs/guides/getting-started.md)).
 2. **Configure it.** A new board starts its own WiFi network, `Cereb-XXXX`. Join it and open
    http://192.168.4.1 to set the role (node or Hub), the mode, the robot and a group number
    ([configuring](docs/guides/configuring.md)). Save, and the board restarts in that mode.
-3. **Use it:** the guide for your mode, below. For `wireless`, install the host tools
-   (`pip install -e host`) and run `cereb-wireless-bridge`, which gives lerobot a serial port
+3. **Use it:** the guide for your mode, below. For `wireless`,
+   [install the host tools](docs/guides/getting-started.md#install-the-host-tools) (clone this
+   repository, `pip install -e host`) and run `cereb-wireless-bridge`, which gives lerobot a serial port
    ([wireless + lerobot](docs/guides/wireless-lerobot.md)).
 
 ## Documentation
@@ -125,7 +130,7 @@ where things live in the repository, and the sign-off rule. Please follow the
   [CERN-OHL-W-2.0](hardware/LICENSE)
 - **Documentation** (`docs/`, `*.md`): [CC BY 4.0](docs/LICENSE)
 
-`REUSE.toml` says which license covers which files, and [NOTICE](NOTICE) lists third-party
+[`REUSE.toml`](REUSE.toml) says which license covers which files, and [NOTICE](NOTICE) lists third-party
 material.
 
 "Cereb" and the Cereb logo are not covered by these licenses: boards built from these designs

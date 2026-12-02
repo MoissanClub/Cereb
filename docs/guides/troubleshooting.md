@@ -3,7 +3,7 @@
 ## Diagnostics report
 
 When something goes wrong, the board keeps what's needed to look into it later, without the
-hardware (firmware after 0.7.0; `firmware/src/system/diagnostics.h`):
+hardware (firmware after 0.7.0; [diagnostics.h](../../firmware/src/system/diagnostics.h)):
 
 - **Reset reason, boot counter, unexpected resets:** why the board last started (`POWERON`,
   `SOFTWARE`, `PANIC`, `TASK_WATCHDOG`, `BROWNOUT`...), how many boots so far, and how many
@@ -27,8 +27,11 @@ hardware (firmware after 0.7.0; `firmware/src/system/diagnostics.h`):
   log, the crash dump summary and this boot's log. Also `GET /api/diagnostics`, or `report` +
   Enter on USB serial (`diagclear` empties everything, crash dump included; the dashboard's
   **Clear** too).
+- **USB serial commands** (`report`, `coredump`, `diagclear`) work only in Configuration Mode;
+  `cereb-report fetch` switches the board into it itself.
 
-**Reading a report: `cereb-report`** (`pip install -e host`):
+**Reading a report: `cereb-report`** ([report.py](../../host/cereb/tools/report.py); needs the
+host tools: [Install the host tools](getting-started.md#install-the-host-tools)):
 
 ```bash
 cereb-report fetch /dev/cu.usbmodem1101    # over USB: the report (.json) and the crash dump (.core)
@@ -37,13 +40,13 @@ cereb-report show cereb-diagnostics-*.json # readable summary, crash decoded to 
 
 - `show` needs the `firmware.elf` of the exact build that crashed (matched by the SHA-256 the
   report carries). It looks in `firmware/.pio/build/` and `firmware/.pio/release/`; pass
-  `--elf` otherwise. Releases attach each board's `.elf` next to its `.bin` (from the next release).
+  `--elf` otherwise. Releases attach each board's `.elf` next to its `.bin`.
 - With the `.elf`, the PC, the panic site, the caller and the stack addresses get function and
   source line (`addr2line`). With the `.core` next to the report too, `esp-coredump` (in the
   PlatformIO install that `tools/pio.sh` sets up) gives the crashed task's exact backtrace;
   `--full` prints every task.
 - Tested 2026-11-20 on a v2 C3 with the `CEREB_DIAG_CRASH_TEST` build's `crash` command: the
-  backtrace ends `checkConfigSerial() at src/main.cpp:461` ← `loop() at src/main.cpp:552`.
+  backtrace ends in `checkConfigSerial()` ← `loop()` (`src/main.cpp`).
 
 Stored on the LittleFS partition under `/diag`, not in NVS (shared with the WiFi driver).
 Reading a report: `events` shows what happened across boots; `last_unexpected_reset_log` ends
@@ -52,7 +55,7 @@ with the last lines printed before a crash; `log` is the current boot. A reset r
 
 ## Known limitations
 
-As of firmware 0.5.0 (protocol 4):
+As of firmware 0.8.1 (protocol 4); measured on the dates given:
 
 - **Wireless frames are occasionally lost or late.** Paired mode: about 0.003-0.005% of poses and
   feedback over a 6-hour run, never more than 2 in a second. Wireless mode: about 0.3% of
@@ -69,10 +72,12 @@ As of firmware 0.5.0 (protocol 4):
 - **No fleet OTA over ESP-NOW yet:** each board is updated through its own SoftAP (or USB).
 - **The OTA upload reply is occasionally lost** even though the update succeeded;
   `cereb-ota` says so, and the board's serial log or `/api/info` confirms the new version.
-- **No PC↔node clock sync:** only node↔node and node↔Hub/PC↔Hub (§4.2, §4.2.3).
+- **No PC↔node clock sync:** only node↔node and node↔Hub/PC↔Hub
+  ([architecture.md §4.2](../architecture.md#42-time-sync),
+  [measurements.md §4.2.3](../history/measurements.md#423-hub-era-synchronization-and-latency-bench-validated-with-one-open-issue)).
 - **Bimanual (two pairs) is untested on hardware**; groups ([configuring.md](configuring.md))
   are the way to run several pairs side by side.
-- **Opening a C3 board's USB serial port resets it** (its USB reset line). A board in
+- **Opening a XIAO C3 or C5 board's USB serial port resets it** (native USB). A board in
   Configuration Mode then returns to Run Mode.
 - **Paired-mode feedback stopped once (2026-10-16): explained.** A follower whose arm had no
   servo power when the board booted paired but never streamed. Since then an arm that isn't
@@ -81,60 +86,14 @@ As of firmware 0.5.0 (protocol 4):
 
 ## Full chip erase vs. plain reflash
 
-*(Moved from the spec, §7.)*
-
-Observed repeatedly throughout this phase's bench testing: a plain `pio run -t upload`
-(overwrites only the app partition) reliably correlated with unreliable node-to-node pairing
-on the *next* boot; a full `esptool.py erase_flash` followed by reflashing reliably produced
-clean, stable pairing every single time it was tried. Dug into why, since "just always erase"
-is a workable rule of thumb but an unsatisfying one without a mechanism.
-
-**Ruled out:** NVS partition exhaustion from accumulated entries across many reflash cycles —
-this was the first hypothesis, tested directly by adding an `nvs_get_stats()` diagnostic to
-`main.cpp`'s boot log. Five consecutive plain-reflash cycles on the same board showed the
-*exact same* entry count each time (`used=94 free=536 total=630`) — flat, not growing. NVS
-updates its small, fixed set of keys (our own `settings_store.h` namespace, plus whatever the
-WiFi driver itself persists) in place rather than accumulating unbounded cruft, so this isn't
-the mechanism.
-
-**Best-supported explanation found:** RF/PHY calibration data. Per
-[Espressif's own RF Calibration guide](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-guides/RF_calibration.html),
-the WiFi stack defaults to **partial calibration** — reusing calibration data cached in NVS
-from a previous boot — unless one of a few specific conditions forces a **full** recalibration:
-the NVS partition doesn't exist, was erased, the MAC address changed, the PHY library version
-changed, or the stored calibration data is corrupt. `firmware/platformio.ini`'s partition tables
-(`min_spiffs.csv` on 4 MB boards, `default_8MB.csv` on the C5; `default.csv` before the move to
-Arduino 3.3) have no separate dedicated `phy_init` partition, so this calibration
-data lives inside the same 20KB `nvs` partition as everything else. A plain app-only reflash
-satisfies *none* of the full-recalibration trigger conditions, so the chip keeps reusing
-whatever calibration data happened to get cached — potentially from an earlier firmware
-iteration, a different test setup, or just an imperfect partial calibration pass, with no way
-for the application to know. A full chip erase wipes that cached data unconditionally, forcing
-a fresh full calibration on the next boot. Espressif's documentation doesn't quantify exactly
-how much worse a stale partial calibration performs versus a fresh full one, so this is the
-best-supported mechanism found, not a proven, measured one — but it directly explains the
-observed pattern, it's consistent with the NVS-entry-count experiment above not showing growth
-(calibration data is also just overwritten in place, not accumulated), and a secondary
-contributor compounds it: nothing in this firmware ever calls `WiFi.persistent(false)`, so
-Arduino-ESP32's default `WIFI_STORAGE_FLASH` mode also writes WiFi driver state to this same
-NVS partition on every single boot (confirmed by grepping the firmware source), another path by
-which stale/accumulated state could persist across plain reflashes but not a full erase.
-
-**Practical upshot (also in README.md):** always `erase_flash` before reflashing during bring-up
-and bench testing. This hasn't been tested as a targeted fix (e.g., calling
-`esp_phy_erase_cal_data_in_nvs()` explicitly, or `WiFi.persistent(false)`) since a full erase is
-cheap and already reliable — worth revisiting if a non-destructive fix becomes worth the effort.
-
-**Confirmed the trigger is "any boot without a prior full erase," not specifically reflashing.**
-While bench-testing the BOOT-button Configuration Mode re-entry (§3.4.1), a plain software reset
-(triggering the chip's RTS/DTR reset line, no reflash at all) on one already-running, previously
-paired node left both it and its peer stuck "unpaired, beaconing" for 30+ seconds with no
-pairing handshake completing — the same symptom a plain reflash produces, from an action that
-never touches flash contents at all, only the running calibration state. A full `erase_flash` +
-reflash of both boards immediately produced clean, sub-2-second pairing again. Consistent with
-the RF/PHY calibration explanation above (a software reset doesn't erase NVS either, so it also
-only qualifies for partial, not full, recalibration) and further evidence against the
-NVS-entry-exhaustion hypothesis (a reset obviously can't grow NVS usage at all).
+- **Symptom:** after a plain reflash (app partition only), or even a plain reset, nodes pair
+  unreliably or sit "unpaired, beaconing"; a full `esptool erase-flash` plus reflash fixes it.
+- **Likely cause (not proven):** the WiFi stack reuses RF/PHY calibration and WiFi state cached
+  in NVS, and only recalibrates fully when NVS is erased
+  ([Espressif: RF calibration](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-guides/RF_calibration.html)).
+- **Fix:** erase the chip before flashing during bring-up
+  ([getting-started.md](getting-started.md#building-and-flashing-from-source)). The investigation:
+  [bring-up-notes.md](../history/bring-up-notes.md#full-chip-erase-vs-plain-reflash-moved-from-troubleshootingmd-2026-12-01).
 
 ---
 
@@ -145,3 +104,10 @@ firmware 0.5.0, protocol 4)`, and stops with directions if the Hub is in the wro
 "no answer from the Hub ... to the Hub info query" means it is still booting, runs firmware from
 before this query (0.5.0 or older), or isn't a Cereb Hub. `cereb-list-nodes` is the quickest way
 to ask.
+
+## "relay error (no such node)" from the bridge
+
+The Hub answered that it has no node at that index (RELAY_ERR_UNREACHABLE, firmware 0.8.0 and
+later): the node went quiet and the Hub forgot it, or the Hub rebooted. The bridge re-reads the
+node list at once. Check the node's power and range; if it comes back under a new index,
+restart the bridge ([wireless-lerobot.md](wireless-lerobot.md)).
