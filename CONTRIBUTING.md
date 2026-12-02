@@ -53,7 +53,8 @@ host/                     Python package `cereb` (pip install -e host)
 hardware/                 board designs (KiCad) and their generator scripts
 docs/                     guides/, design documents, history/ (docs/README.md)
 tools/                    check.sh (offline checks), check_protocol_doc.py, release.sh,
-                          full_image.sh, pio.sh, slcan_up.sh, dashboard_preview.py
+                          full_image.sh, pio.sh, slcan_up.sh, dashboard_preview.py,
+                          dashboard_screenshots.mjs (the docs' dashboard pictures)
 ```
 
 Where new things go: a tool → `host/cereb/tools/` (and a command in `host/pyproject.toml`); a

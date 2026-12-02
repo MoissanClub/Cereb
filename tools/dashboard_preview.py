@@ -3,7 +3,7 @@
 a fake JSON API, to work on the page without flashing a board.
 
     python3 tools/dashboard_preview.py [--port 8080] [--board c5|c3] [--role NODE|HUB] [--bus TTL|CAN|RS485]
-                                       [--unconfigured]
+                                       [--unconfigured] [--healthy]
 
 Then open http://localhost:8080/. Saving prints the settings and keeps them; the tools answer
 with canned results. The page is re-read on every load, so edit the header and reload.
@@ -27,14 +27,16 @@ def page():
 
 def make_state(args):
     c5 = args.board == "c5"
-    info = {"firmware_version": "0.5.0", "hardware_version": "v2", "protocol_version": 4,
+    version = (HEADER.parents[3] / "firmware/VERSION").read_text().strip()
+    reset = "POWERON" if args.healthy else "PANIC"
+    info = {"firmware_version": version, "hardware_version": "v2", "protocol_version": 4,
             "board_id": "cereb-carrier-v2-c5" if c5 else "cereb-carrier-v2-c3",
             "board_name": "Cereb carrier v2 (XIAO ESP32-C5)" if c5 else "Cereb carrier v2 (XIAO ESP32-C3)",
             "has_led": True, "has_can": True, "has_rs485": True, "has_5g": c5,
             "build_date": "2026-10-30 12:00:00", "chip_model": "ESP32-C5" if c5 else "ESP32-C3",
             "chip_revision": 1, "flash_mb": 8 if c5 else 4, "running_slot": "app0", "trial": False,
-            "mac": "10:BD:A3:C8:46:24", "reset_reason": "PANIC", "boot_count": 42,
-            "unexpected_resets": 1}
+            "mac": "10:BD:A3:C8:46:24", "reset_reason": reset, "boot_count": 42,
+            "unexpected_resets": 0 if args.healthy else 1}
     settings = {"mac": info["mac"], "configured": not args.unconfigured, "device_role": args.role, "role_pinned": "AUTO",
                 "device_type": "SO101_ARM", "baud_rate": 1000000, "motor_bus": args.bus,
                 "can_bitrate": 1000000, "node_mode": "WIRELESS", "hub_mode": "BRIDGE",
@@ -125,6 +127,8 @@ def main():
     ap.add_argument("--role", choices=["NODE", "HUB"], default="NODE")
     ap.add_argument("--bus", choices=["TTL", "CAN", "RS485"], default="TTL")
     ap.add_argument("--unconfigured", action="store_true", help="a board never saved")
+    ap.add_argument("--healthy", action="store_true",
+                    help="last reset POWERON, no crash (default: a PANIC, to show the warning)")
     args = ap.parse_args()
     info, settings = make_state(args)
     servo = FakeServo()
@@ -155,10 +159,11 @@ def main():
             elif path == "/api/diagnostics":
                 self.reply({"report": "cereb-diagnostics", "report_version": 1, "info": info,
                             "settings": settings,
-                            "diagnostics": {"boot_count": 42, "unexpected_resets": 1,
-                                            "reset_reason": "PANIC", "previous_run_unexpected": True,
+                            "diagnostics": {"boot_count": 42, "unexpected_resets": info["unexpected_resets"],
+                                            "reset_reason": info["reset_reason"],
+                                            "previous_run_unexpected": not args.healthy,
                                             "events": ["boot 41, 0.6 s: boot: reset reason POWERON",
-                                                       "boot 42, 0.6 s: boot: reset reason PANIC"],
+                                                       "boot 42, 0.6 s: boot: reset reason " + info["reset_reason"]],
                                             "last_unexpected_reset_log": ["(fake) last lines"],
                                             "log": ["(fake) this run"]}})
             else:

@@ -29,6 +29,8 @@ Code: [`firmware/src/net/usb_wifi.cpp`](../../firmware/src/net/usb_wifi.cpp),
      - password (empty for an open network, otherwise 8-63 characters);
      - band and channel under Radio.
 
+   <table><tr><th>Dongle</th><th>Hotspot</th></tr><tr><td valign="top"><img src="../images/dashboard-setup-hub-dongle.png" width="220" alt="Setup tab: Hub, Dongle"></td><td valign="top"><img src="../images/dashboard-setup-hub-hotspot.png" width="220" alt="Setup tab: Hub, Hotspot"></td></tr></table>
+
    The dongle's and the hotspot's names and passwords are kept apart, so switching modes loses
    neither. Passwords never leave the board: the dashboard shows only whether one is saved.
 2. **On the PC** ([install the host tools](getting-started.md#install-the-host-tools), or run

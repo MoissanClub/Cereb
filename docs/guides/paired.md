@@ -17,6 +17,8 @@ it from there at boot. No calibration file goes on the node.
 | Node on the follower arm | Node | Paired | Follower | SO-101 arm | 1,000,000 |
 | Hub (optional) | Hub | Monitor | -- | -- | -- |
 
+<table><tr><th>Leader and follower node (Arm role per arm)</th><th>Hub (optional)</th></tr><tr><td valign="top"><img src="../images/dashboard-setup-node-paired.png" width="220" alt="Setup tab: Node, Paired, Leader"></td><td valign="top"><img src="../images/dashboard-setup-hub-monitor.png" width="220" alt="Setup tab: Hub, Monitor"></td></tr></table>
+
 **3. Power them up.** The nodes pair within about a second (a bind that isn't confirmed
 within 3 s is dropped and discovery starts again):
 - **Leader:** torque off (move it by hand); streams its pose at 50Hz.
