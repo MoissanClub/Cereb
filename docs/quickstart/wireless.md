@@ -97,5 +97,4 @@ mode ([which button](../guides/configuring.md#back-into-configuration-mode)).
 
 More: [troubleshooting](../guides/troubleshooting.md) · the details of this mode, the
 bridge's output and its options: [wireless + lerobot guide](../guides/wireless-lerobot.md).
-Other servos (Dynamixel, RS-485) or CAN arms: [boards](../boards.md) and the
-[CAN guide](../guides/can.md).
+Other servos (Dynamixel, RS-485) or CAN arms: [motor buses](../guides/interfaces.md).

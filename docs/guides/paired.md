@@ -1,5 +1,7 @@
 # Paired mode (SO-101 leader → follower, no PC)
 
+> **New to this?** Start with the [quickstart](../quickstart/paired.md); this page is the reference.
+
 Two nodes drive a leader and a follower [SO-101](https://github.com/TheRobotStudio/SO-ARM100)
 directly over ESP-NOW. A Hub is optional, and
 only observes (`monitor` mode).
