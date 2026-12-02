@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks firmware/src/motor/leap_crawl_gait.cpp against the gait it was ported from,
-leap_hand_walk.py (the project author's script, kept in their LEAP_Hand_API fork, not in this
-repository), tick for tick over a whole simulated run of the dashboard's crawl action: the 32-step
+leap_hand_walk.py (the project author's script, Apache-2.0, in their LEAP_Hand_API fork:
+https://github.com/jrklab/LEAP_Hand_API/blob/leaphand_bringup/python/leap_hand_walk.py), tick for tick over a whole simulated run of the dashboard's crawl action: the 32-step
 ramp to the open hand, 30 s of `--mode walk` at 50 Hz, then the move to hold_thumb_pose()'s
 standing pose. Both gaits: --sync (LEAP_CRAWL) and the wave gait (LEAP_CRAWL_WAVE).
 
