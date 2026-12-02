@@ -13,6 +13,8 @@ void loadSettings(CerebSettings &out) {
   out.role_pinned = static_cast<Role>(prefs.getUChar("role", ROLE_UNCONFIGURED));
   out.device_type = static_cast<DeviceType>(prefs.getUChar("devtype", DEVICE_MOCK));
   out.node_mode = static_cast<NodeWorkingMode>(prefs.getUChar("nodemode", NODE_MODE_PAIRED));
+  // Mock (no motors) only means something in paired mode; elsewhere it was just the default.
+  if (out.device_type == DEVICE_MOCK && out.node_mode != NODE_MODE_PAIRED) out.device_type = DEVICE_OTHER;
   if (out.node_mode > NODE_MODE_PAIRED) out.node_mode = NODE_MODE_PAIRED;  // 3: controller, removed
   out.hub_mode = static_cast<HubMode>(prefs.getUChar("hubmode", HUB_MODE_BRIDGE));
   out.baud_rate = prefs.getUInt("baud", 1000000);

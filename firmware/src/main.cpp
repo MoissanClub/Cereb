@@ -346,7 +346,7 @@ void setup() {
 // next run mode -- the first press always wired (a Hub: bridge), so N presses pick the Nth mode,
 // and the LED blinks N times to confirm it -- and a hold of 2 s or more, on release, saves the selection and
 // reboots into Run Mode. A hold with nothing selected reboots into Run Mode unchanged. A board
-// never configured on the dashboard refuses: its arm type is still the Mock default. Only the
+// never configured on the dashboard refuses: its robot is still only the default. Only the
 // mode changes; everything else stays as the dashboard set it. Acts on release, so the board
 // never restarts with BOOT held (that would enter the ROM download mode).
 void checkConfigButton() {
@@ -370,7 +370,7 @@ void checkConfigButton() {
     if (!hold_announced && now - press_start_ms >= kHoldMs) {
       hold_announced = true;
       String note = !g_settings.configured
-                        ? String("not configured yet -- set the arm type on the dashboard and save first")
+                        ? String("not configured yet -- set the robot on the dashboard and save first")
                     : selected < 0 ? String("release to leave Configuration Mode unchanged")
                                    : "release to save " + selected_name + " and start it";
       Log.printf("[main] BOOT held 2s: %s\n", note.c_str());
@@ -397,7 +397,7 @@ void checkConfigButton() {
     return;
   }
   if (!g_settings.configured) {
-    Log.println("[main] BOOT: not saved -- this board was never configured; set the arm type "
+    Log.println("[main] BOOT: not saved -- this board was never configured; set the robot "
                    "on the dashboard and save first");
     g_web.setButtonSelection(selected_name, String());
     return;

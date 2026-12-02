@@ -22,7 +22,7 @@ the thumb as a kickstand. You start and stop it from the board's web page; no PC
    the hand's power.
 
 3. **Open the board's page.** On your phone, join the WiFi network `Cereb-XXXX` (no password)
-   and open http://192.168.4.1. On the **Setup** tab, set **Arm type** to **LEAP Hand** (no need
+   and open http://192.168.4.1. On the **Setup** tab, set **Robot** to **LEAP Hand** (no need
    to save). Then go to the **Tools** tab.
 
 4. **Check the hand:** under **Actions**, tap **Check**. It should say "All 16 motors
@@ -56,7 +56,7 @@ the thumb as a kickstand. You start and stop it from the board's web page; no PC
   at 4,000,000 baud, the LEAP Hand's rate.
 - **The run stops by itself:** the page went away for 1.5 seconds (the phone locked, or WiFi
   dropped). That's on purpose: the hand stands and holds. Keep the page open while it runs.
-- **"No actions for ...":** set **Arm type** to **LEAP Hand** on the Setup tab.
+- **"No actions for ...":** set **Robot** to **LEAP Hand** on the Setup tab.
 - **Start does nothing, "a servo test is holding":** close the **Test** card above it first.
 
 More: [troubleshooting](../guides/troubleshooting.md) · [diagnostics report](diagnostics.md) ·

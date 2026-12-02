@@ -267,10 +267,12 @@ Both appear in the `[status]` lines.
 
 ### 6.1 Device types
 
-`DeviceType` in `config.h`: `SO101_ARM` (6 Feetech STS3215), `LEAP_HAND` (16 Dynamixel
-XL330/XC330), `CAN_BUS` (a wireless CAN node, whatever arm is on it) and `MOCK` (no motors). The
-type sets defaults (joint count, baud rate: 4 Mbaud for the LEAP Hand) and what a node reports
-when it registers; only paired mode drives the arm itself.
+`DeviceType` in `config.h` (the dashboard's **Robot**): `SO101_ARM` (6 Feetech STS3215),
+`LEAP_HAND` (16 Dynamixel XL330/XC330), `OTHER` (any other robot: wired and wireless relay any
+servo bus), `CAN_BUS` (a wireless CAN node, whatever arm is on it) and `MOCK` (no motors, paired
+mode testing). The type sets defaults (joint count, baud rate: 4 Mbaud for the LEAP Hand), what a
+node reports when it registers, and which dashboard Actions it offers; only paired mode drives the
+arm itself, and it refuses `OTHER`.
 
 ### 6.2 Device profiles
 

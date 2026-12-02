@@ -135,6 +135,7 @@ const char *deviceTypeName(DeviceType t) {
   switch (t) {
     case DEVICE_SO101_ARM: return "SO101_ARM";
     case DEVICE_LEAP_HAND: return "LEAP_HAND";
+    case DEVICE_OTHER:     return "OTHER";
     default:               return "MOCK";
   }
 }
@@ -333,9 +334,12 @@ void WebGateway::handleSettingsPost() {
   settings.role_pinned = static_cast<Role>(pick(
       "role_pinned", "AUTO",
       {{"AUTO", ROLE_UNCONFIGURED}, {"LEADER", ROLE_LEADER}, {"FOLLOWER", ROLE_FOLLOWER}}));
+  // Left out: MOCK in paired mode (as before OTHER existed), OTHER in the others.
+  const char *mode_name = doc["node_mode"] | "PAIRED";
   settings.device_type = static_cast<DeviceType>(pick(
-      "device_type", "MOCK",
-      {{"MOCK", DEVICE_MOCK}, {"SO101_ARM", DEVICE_SO101_ARM}, {"LEAP_HAND", DEVICE_LEAP_HAND}}));
+      "device_type", strcmp(mode_name, "PAIRED") == 0 ? "MOCK" : "OTHER",
+      {{"MOCK", DEVICE_MOCK}, {"SO101_ARM", DEVICE_SO101_ARM}, {"LEAP_HAND", DEVICE_LEAP_HAND},
+       {"OTHER", DEVICE_OTHER}}));
 
   settings.baud_rate = doc["baud_rate"] | 1000000;
 
@@ -364,6 +368,12 @@ void WebGateway::handleSettingsPost() {
     String err = "{\"error\":\"can_bitrate must be one of:";
     for (size_t i = 0; i < can_bitrate::kSupportedCount; i++) err += String(" ") + can_bitrate::kSupported[i];
     server_.send(400, "application/json", err + "\"}");
+    return;
+  }
+  if (settings.device_role == DEVICE_ROLE_NODE && settings.node_mode == NODE_MODE_PAIRED &&
+      settings.device_type == DEVICE_OTHER) {
+    server_.send(400, "application/json",
+                 "{\"error\":\"device_type OTHER can't run paired mode: paired supports SO101_ARM so far\"}");
     return;
   }
   if (settings.device_role == DEVICE_ROLE_NODE) {
