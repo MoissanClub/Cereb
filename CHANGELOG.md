@@ -10,6 +10,17 @@ boards on different protocol versions don't talk to each other.
 
 ## Unreleased
 
+- Actions: built-in programs a node runs from the dashboard (Tools tab, Configuration Mode),
+  started and stopped from the phone. The first is the LEAP Hand crawl, in two gaits (legs
+  together, or one at a time): set up the motors, open the hand, crawl 30 s, stand and hold.
+  The run stops (stands and holds) if the page goes away for 1.5 s; `POST /api/action`, and
+  `action ...` on USB serial. Quickstart: docs/quickstart/leap-crawl.md.
+  - **The crawl is back.** 0.8.0 removed it with controller mode, saying it was a port of
+    LEAP_Hand_API code under CC BY-NC 4.0. That was wrong: `leap_hand_walk.py` was written for
+    this project and only kept in a LEAP_Hand_API checkout. The gait now clips to its own range
+    instead of a table from LEAP_Hand_API, and cites the LEAP Hand's recommended motor settings.
+  - Controller mode itself stays gone: no new node mode or saved setting, nothing runs at boot.
+
 - Dashboard: the Scan bus results fit a phone; the table was wider than the screen and hid
   the **Test** buttons. Baud rates show as `1M`, `57.6k`.
 - Docs: phone screenshots of the dashboard's Setup tab in every node and Hub mode, the Tools

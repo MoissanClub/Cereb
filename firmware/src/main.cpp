@@ -15,6 +15,7 @@
 #include "build_info.h"
 #include "motor/bus_scan.h"
 #include "motor/rs485_check.h"
+#include "motor/action_tool.h"
 #include "motor/servo_tool.h"
 #include "motor/uart_bus.h"
 #include "motor/can_check.h"
@@ -412,6 +413,7 @@ void checkConfigButton() {
     Log.println("[main] BOOT: nothing selected -- rebooting into Run Mode unchanged");
   }
   servo_tool::release();  // Run Mode starts from the servo's own settings, torque off
+  action_tool::release();
   g_force_config_marker = kForceRunMagic;
   delay(50);  // let the message flush
   ESP.restart();
@@ -461,13 +463,22 @@ void checkConfigSerial() {
     } else if (line == "diagclear") {
       diag::clear();
       Log.println("[main] diagnostics cleared (events, saved crash log, crash dump, counters)");
-    } else if (line == "scan") {
+    } else if (line == "action" || line.startsWith("action ")) {
       if (servo_tool::holding()) {
-        Log.println("[main] scan: a servo is holding (dashboard servo test); release it first");
+        Log.println("[main] action: a servo is holding (dashboard servo test); release it first");
+      } else {
+        servo_tool::release();
+        action_tool::handleSerial(line.length() > 7 ? line.substring(7) : String("status"),
+                                  g_settings.motor_bus == MOTOR_BUS_RS485);
+      }
+    } else if (line == "scan") {
+      if (servo_tool::holding() || action_tool::holding()) {
+        Log.println("[main] scan: a servo test or an action holds the bus; release it first");
         line = "";
         continue;
       }
       servo_tool::release();
+      action_tool::release();
       Log.println("[main] scanning the motor bus (ping/read only)...");
       Log.printf("[main] scan: %s\n", runBusScanJson().c_str());
     } else if (line == "cantest") {
@@ -489,7 +500,7 @@ void checkConfigSerial() {
                     static_cast<unsigned long>(baud), static_cast<unsigned long>(ms));
       Log.printf("[main] rs485listen: %s\n", runRs485ListenJson(baud, ms).c_str());
     } else if (!line.isEmpty()) {
-      Log.printf("[main] Configuration Mode commands: report, coredump, diagclear, scan%s%s\n",
+      Log.printf("[main] Configuration Mode commands: report, coredump, diagclear, scan, action%s%s\n",
                     CEREB_HAS_CAN ? ", cantest, canlisten" : "",
                     CEREB_HAS_RS485 ? ", rs485test [baud], rs485listen <baud> [ms]" : "");
     }
