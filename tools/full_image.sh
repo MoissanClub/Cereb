@@ -22,11 +22,14 @@ esac
 
 # Offsets of the bootloader, partition table and boot_app0 as PlatformIO flashes them; the app
 # goes at 0x10000, app0 in both partition tables (min_spiffs.csv, default_8MB.csv).
-mapfile -t parts < <(tools/pio.sh project metadata -d firmware -e "$env" --json-output 2>/dev/null |
+# A read loop, not mapfile: macOS ships bash 3.2, which has no mapfile.
+parts=()
+while IFS= read -r line; do parts+=("$line"); done < <(
+  tools/pio.sh project metadata -d firmware -e "$env" --json-output 2>/dev/null |
   python3 -c 'import json, sys
 m = next(iter(json.load(sys.stdin).values()))
 for f in m["extra"]["flash_images"]: print(f["offset"]); print(f["path"])')
-(( ${#parts[@]} == 6 )) || { echo "full_image.sh: unexpected flash layout for $env: ${parts[*]}" >&2; exit 1; }
+(( ${#parts[@]} == 6 )) || { echo "full_image.sh: unexpected flash layout for $env: ${parts[*]-}" >&2; exit 1; }
 
 "$PIO_HOME_DIR/penv/bin/python" "$PIO_HOME_DIR/packages/tool-esptoolpy/esptool.py" --chip "$chip" \
   merge-bin -o "$out" "${parts[@]}" 0x10000 "firmware/.pio/build/$env/firmware.bin" >/dev/null
