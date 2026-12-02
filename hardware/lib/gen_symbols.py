@@ -1,4 +1,10 @@
-"""Generate lib/Cereb.kicad_sym: XIAO_ESP32C3, 74AHC126, Q_PMOS_GDS (numeric pins)."""
+"""Generate lib/Cereb.kicad_sym: XIAO_ESP32C3, 74AHC126, 74LVC2G126, Q_PMOS_GDS, Q_PMOS_SSSGDDDD, AP64200 (numeric pins).
+
+Usage: python3 hardware/lib/gen_symbols.py
+
+The ESP32-C5-MINI-1 symbol and footprint are Espressif's own (lib/Espressif.kicad_sym,
+lib/Espressif.pretty), copied from https://github.com/espressif/kicad-libraries.
+"""
 def pin(etype, x, y, ang, name, num, length=2.54):
     return f'''			(pin {etype} line (at {x} {y} {ang}) (length {length})
 				(name "{name}" (effects (font (size 1.27 1.27))))
@@ -44,6 +50,12 @@ ahc = rect_sym("74AHC126", "U", "74AHC126", "Package_SO:SOIC-14_3.9x8.7mm_P1.27m
     [("14","VCC","power_in"),("13","4OE","input"),("12","4A","input"),("11","4Y","tri_state"),
      ("10","3OE","input"),("9","3A","input"),("8","3Y","tri_state")], w=12.7)
 
+lvc2g126 = rect_sym("74LVC2G126", "U", "74LVC2G126", "Package_SO:VSSOP-8_2.3x2mm_P0.5mm",
+    "https://www.ti.com/lit/ds/symlink/sn74lvc2g126.pdf",
+    "Dual bus buffer, 3-state, active-high OE, 5.5 V tolerant I/O (Ioff)",
+    [("1","1OE","input"),("2","1A","input"),("3","2Y","tri_state"),("4","GND","power_in")],
+    [("8","VCC","power_in"),("7","2OE","input"),("6","1Y","tri_state"),("5","2A","input")], w=10.16)
+
 pmos = '''	(symbol "Q_PMOS_GDS"
 		(exclude_from_sim no) (in_bom yes) (on_board yes)
 ''' + props("Q_PMOS_GDS","Q","Q_PMOS_GDS","Package_TO_SOT_SMD:TO-252-2","","P-MOSFET, pin1=G pin2=D pin3=S (DPAK)",2.54) + '''		(symbol "Q_PMOS_GDS_0_1"
@@ -63,5 +75,20 @@ pmos = '''	(symbol "Q_PMOS_GDS"
 ''' + pin("input",-5.08,0,0,"G","1") + pin("passive",2.54,5.08,270,"D","2") + pin("passive",2.54,-5.08,90,"S","3") + '''		)
 	)
 '''
-with open(__import__("os").path.join(__import__("os").path.dirname(__file__), "..", "..", "lib", "Cereb.kicad_sym"),"w") as f:
-    f.write('(kicad_symbol_lib\n\t(version 20231120)\n\t(generator "cereb_mklib")\n' + xiao + ahc + pmos + ')\n')
+# SOIC-8 P-MOSFET (AO4485 and the like): S = pins 1-3, G = 4, D = 5-8 (stacked pins)
+pmos_so8 = (pmos.replace("Q_PMOS_GDS", "Q_PMOS_SSSGDDDD")
+    .replace('"Package_TO_SOT_SMD:TO-252-2"', '"Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"')
+    .replace("P-MOSFET, pin1=G pin2=D pin3=S (DPAK)", "P-MOSFET, SOIC-8: pins 1-3 S, 4 G, 5-8 D")
+    .replace(pin("input",-5.08,0,0,"G","1"), pin("input",-5.08,0,0,"G","4"))
+    .replace(pin("passive",2.54,5.08,270,"D","2"), pin("passive",2.54,5.08,270,"D","[5-8]"))
+    .replace(pin("passive",2.54,-5.08,90,"S","3"), pin("passive",2.54,-5.08,90,"S","[1-3]")))
+
+ap64200 = rect_sym("AP64200", "U", "AP64200SP-13", "Package_SO:Diodes_SO-8EP",
+    "https://www.diodes.com/assets/Datasheets/AP64200.pdf",
+    "3.8-40 V 2 A synchronous buck, external compensation, SO-8EP (pin 9 = exposed pad, GND)",
+    [("2","VIN","power_in"),("3","EN","input"),("4","RT/CLK","input"),("6","COMP","passive"),
+     ("7","GND","power_in"),("9","EP","passive")],
+    [("1","BST","passive"),("8","SW","power_out"),("5","FB","input")], w=12.7)
+
+with open(__import__("os").path.join(__import__("os").path.dirname(__file__), "Cereb.kicad_sym"), "w") as f:
+    f.write('(kicad_symbol_lib\n\t(version 20231120)\n\t(generator "cereb_mklib")\n' + xiao + ahc + lvc2g126 + pmos + pmos_so8 + ap64200 + ')\n')

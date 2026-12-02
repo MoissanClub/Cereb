@@ -1,0 +1,5 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "Cereb")(type "KiCad")(uri "${KIPRJMOD}/../../lib/Cereb.pretty")(options "")(descr "Cereb project footprints"))
+  (lib (name "Espressif")(type "KiCad")(uri "${KIPRJMOD}/../../lib/Espressif.pretty")(options "")(descr "Espressif ESP32-C5-MINI-1 (espressif/kicad-libraries)"))
+)
