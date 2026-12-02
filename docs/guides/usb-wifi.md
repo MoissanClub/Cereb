@@ -1,5 +1,7 @@
 # The Hub as the PC's WiFi (dongle and hotspot)
 
+> **New to this?** Start with the [quickstart](../quickstart/pc-wifi.md); this page is the reference.
+
 Two Hub modes turn a Cereb Hub into WiFi for the PC it's plugged into. IPv4 packets go over
 the Hub's USB serial port; `cereb-usb-wifi` on the PC turns them into a network interface
 (`cereb0` on Linux, `utunN` on macOS).

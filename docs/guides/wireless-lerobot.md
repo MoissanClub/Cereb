@@ -1,5 +1,7 @@
 # Using lerobot over wireless
 
+> **New to this?** Start with the [quickstart](../quickstart/wireless.md); this page is the reference.
+
 [lerobot](https://github.com/huggingface/lerobot) (`lerobot-calibrate`, `lerobot-teleoperate`,
 ...) talks to wireless arms through `cereb-wireless-bridge`
 ([wireless_serial_bridge.py](../../host/cereb/tools/wireless_serial_bridge.py)), which gives
