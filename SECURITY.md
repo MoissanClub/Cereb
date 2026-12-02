@@ -16,5 +16,5 @@ Cereb is built for the lab bench, not for hostile networks:
   authenticated. The group number keeps separate setups apart, but isn't security.
 - **The Hub's hotspot mode** can run an open network. Set a password if anything else can reach
   it.
-- **Robot safety:** Cereb sends motion commands to arms and hands. See the README's Safety
-  section.
+- **Robot safety:** Cereb sends motion commands to arms and hands. See the README's
+  [Safety](README.md#safety) section.

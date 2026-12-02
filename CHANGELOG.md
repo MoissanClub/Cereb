@@ -1,8 +1,8 @@
 # Changelog
 
 One section per firmware version. The version number lives in `firmware/VERSION`; each
-version is tagged `vX.Y.Z` on the commit it was built from. How to make a release: README,
-"Releases".
+version is tagged `vX.Y.Z` on the commit it was built from. How to make a release:
+[CONTRIBUTING.md](CONTRIBUTING.md#releases).
 
 Each entry says which boards it is for and the radio protocol version (`CEREB_PROTOCOL_VERSION`
 in `firmware/include/config.h`). **When the protocol changes, update every Cereb board together**:

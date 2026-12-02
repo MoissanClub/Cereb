@@ -5,7 +5,7 @@
 ## Checks
 
 - [ ] `tools/check.sh` passes (CI runs it too)
-- [ ] Commits are signed off (`git commit -s`, see CONTRIBUTING.md)
+- [ ] Commits are signed off (`git commit -s`, see [CONTRIBUTING.md](../CONTRIBUTING.md))
 - [ ] The guide in `docs/guides/` that covers this is updated, and `CHANGELOG.md` has a line under "Unreleased"
 
 ## Tested on hardware
