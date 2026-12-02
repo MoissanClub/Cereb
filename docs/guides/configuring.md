@@ -216,8 +216,9 @@ robot. Steps for people: [quickstart](../quickstart/leap-crawl.md).
 - **One user of the bus at a time:** an action holding the hand blocks Scan bus and Test, and
   a servo held by Test blocks Start.
 - **The gait** ([`leap_crawl_gait.cpp`](../../firmware/src/motor/leap_crawl_gait.cpp)) is a port
-  of the project author's `leap_hand_walk.py`, kept in their LEAP_Hand_API fork. `tools/check.sh`
-  compares the two tick for tick where that script is checked out (`LEAP_WALK_DIR`).
+  of the project author's [`leap_hand_walk.py`](https://github.com/jrklab/LEAP_Hand_API/blob/leaphand_bringup/python/leap_hand_walk.py)
+  (Apache-2.0, in their LEAP_Hand_API fork, branch `leaphand_bringup`). `tools/check.sh` compares
+  the two tick for tick where that fork is checked out (`LEAP_WALK_DIR`).
 - **Tested (2026-10-13, as controller mode in firmware 0.4):** a XIAO node on a LEAP Hand at
   4,000,000 baud: ramp, 30 s crawl, stand, hold; the hand crawled. Not yet tested from the
   dashboard ([bring-up notes](../history/bring-up-notes.md)).

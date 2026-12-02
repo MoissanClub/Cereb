@@ -2,8 +2,9 @@
 //
 // Index, Middle and Ring act as three legs, either in lockstep (sync) or 1/3 of a cycle apart
 // (wave gait, one leg swinging at a time); the thumb is held as a fixed kickstand. A port of the
-// project author's leap_hand_walk.py (`--mode walk`, with or without `--sync`), kept in their
-// LEAP_Hand_API fork. host/tests/reference/compare_leap_crawl.py checks this file against it
+// project author's leap_hand_walk.py (`--mode walk`, with or without `--sync`; Apache-2.0, in
+// their LEAP_Hand_API fork: https://github.com/jrklab/LEAP_Hand_API/blob/leaphand_bringup/python/leap_hand_walk.py).
+// host/tests/reference/compare_leap_crawl.py checks this file against it
 // tick for tick when that script is present.
 //
 // Deliberately dependency-free (no Arduino.h), like motor/feetech_packet.h, so it compiles and
