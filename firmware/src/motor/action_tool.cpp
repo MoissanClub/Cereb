@@ -41,15 +41,16 @@ constexpr uint32_t kWatchMs = 1500;  // a watched run with no request this long 
 
 struct Action {
   const char *id;
-  const char *robot;  // what it runs on
+  const char *arm;    // the Setup tab's Arm type it's for (device_type)
+  const char *robot;  // the same, for people
   const char *name;
   uint32_t baud;      // the robot's bus rate: an action brings its own, whatever Setup says
   bool synchronized;
 };
 constexpr uint32_t kLeapBaud = 4000000;
 constexpr Action kActions[] = {
-    {"LEAP_CRAWL", "LEAP Hand", "Crawl, legs together", kLeapBaud, true},
-    {"LEAP_CRAWL_WAVE", "LEAP Hand", "Crawl, one leg at a time", kLeapBaud, false},
+    {"LEAP_CRAWL", "LEAP_HAND", "LEAP Hand", "Crawl, legs together", kLeapBaud, true},
+    {"LEAP_CRAWL_WAVE", "LEAP_HAND", "LEAP Hand", "Crawl, one leg at a time", kLeapBaud, false},
 };
 
 enum class State : uint8_t { kIdle, kRamp, kCrawl, kStand, kHolding, kError };
@@ -205,9 +206,11 @@ const Action *findAction(const char *id) {
   return nullptr;
 }
 
-String start(const char *id, bool rs485, bool watched) {
+// `arm`: the Arm type the page has picked (nullptr: don't check, as on USB serial).
+String start(const char *id, const char *arm, bool rs485, bool watched) {
   const Action *a = findAction(id);
   if (!a) return String("no action ") + id;
+  if (arm && strcmp(arm, a->arm) != 0) return String("this action is for the ") + a->robot;
   if (running()) return "an action is running; stop it first";
   if (g_open && g_state == State::kHolding) {  // already set up and holding: just go again
     g_action = a;
@@ -356,7 +359,8 @@ String handleJson(const String &body) {
   uint32_t baud = req["baud_rate"] | kLeapBaud;  // for Check
   bool rs485 = strcmp(req["motor_bus"] | "TTL", "RS485") == 0;
   String err;
-  if (!req["start"].isNull()) err = start(req["start"] | "", rs485, /*watched=*/true);
+  if (!req["start"].isNull()) err = start(req["start"] | "", req["arm"].isNull() ? nullptr : (req["arm"] | ""), rs485,
+                /*watched=*/true);
   else if (req["stop"] | false) stop();
   else if (req["relax"] | false) relax();
   else if (req["check"] | false) {
@@ -369,6 +373,7 @@ String handleJson(const String &body) {
   for (const Action &a : kActions) {
     JsonObject o = list.add<JsonObject>();
     o["id"] = a.id;
+    o["arm"] = a.arm;
     o["robot"] = a.robot;
     o["name"] = a.name;
   }
@@ -379,8 +384,8 @@ String handleJson(const String &body) {
 
 void handleSerial(const String &args, bool rs485) {
   String err;
-  if (args == "crawl") err = start("LEAP_CRAWL", rs485, false);
-  else if (args == "wave") err = start("LEAP_CRAWL_WAVE", rs485, false);
+  if (args == "crawl") err = start("LEAP_CRAWL", nullptr, rs485, false);
+  else if (args == "wave") err = start("LEAP_CRAWL_WAVE", nullptr, rs485, false);
   else if (args == "stop") stop();
   else if (args == "relax") relax();
   else if (args == "check") {

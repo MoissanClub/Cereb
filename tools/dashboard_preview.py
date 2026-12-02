@@ -104,8 +104,8 @@ class FakeServo:
 class FakeAction:
     """/api/action: the LEAP Hand crawl on a clock (ramp 1 s, crawl 30 s, stand 1.5 s), stopping
     like the board when the page stops asking."""
-    ACTIONS = [{"id": "LEAP_CRAWL", "robot": "LEAP Hand", "name": "Crawl, legs together"},
-               {"id": "LEAP_CRAWL_WAVE", "robot": "LEAP Hand", "name": "Crawl, one leg at a time"}]
+    ACTIONS = [{"id": "LEAP_CRAWL", "arm": "LEAP_HAND", "robot": "LEAP Hand", "name": "Crawl, legs together"},
+               {"id": "LEAP_CRAWL_WAVE", "arm": "LEAP_HAND", "robot": "LEAP Hand", "name": "Crawl, one leg at a time"}]
 
     def __init__(self):
         self.state, self.action, self.t0, self.last = "idle", None, 0.0, 0.0
@@ -122,7 +122,9 @@ class FakeAction:
         self.tick(now)
         self.last = now
         out = {"ok": True}
-        if "start" in req:
+        if "start" in req and req.get("arm") not in (None, "LEAP_HAND"):
+            out = {"ok": False, "error": "this action is for the LEAP Hand"}
+        elif "start" in req:
             self.action, self.state, self.t0 = req["start"], "ramp", now
         elif req.get("stop") and self.state in ("ramp", "crawl"):
             self.state, self.t0 = "stand", now

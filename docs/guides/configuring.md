@@ -53,8 +53,8 @@ Which settings each node mode uses:
 | Mode | Arm type | Role | Group | Baud |
 |---|---|---|---|---|
 | paired | yes ([SO-101](https://github.com/TheRobotStudio/SO-ARM100)) | yes: Auto, Leader or Follower | yes | yes |
-| wireless | no (only a label in the node list) | only names the PC link (`leader-XXXX`) | yes | yes |
-| wired | no | no | no (no radio) | yes |
+| wireless | a label in the node list, and picks the [Actions](#actions-the-leap-hand-crawl) | only names the PC link (`leader-XXXX`) | yes | yes |
+| wired | picks the [Actions](#actions-the-leap-hand-crawl) | no | no (no radio) | yes |
 
 - **Role (paired):** Auto negotiates between two nodes; pin Leader and Follower for more than
   two nodes (for example two pairs side by side, with [groups](#groups-several-sets-of-boards-side-by-side)).
@@ -188,6 +188,10 @@ or `{"ok":false,"error":"..."}`.
 **Actions** (Tools tab, nodes on TTL or RS-485) are built-in programs that move the node's
 robot. Steps for people: [quickstart](../quickstart/leap-crawl.md).
 
+- **Each action is for one Arm type:** the card lists only those for the **Arm type** picked on
+  Setup (no need to save it first), and the board refuses a start for another one. With
+  **SO-101 arm** picked it says there are none yet.
+
 - **The actions:** the LEAP Hand crawl, in two gaits. Index, Middle and Ring are the legs, the
   thumb a kickstand.
   - **Crawl, legs together:** all three legs push and swing at once.
@@ -218,9 +222,10 @@ robot. Steps for people: [quickstart](../quickstart/leap-crawl.md).
   dashboard ([bring-up notes](../history/bring-up-notes.md)).
 
 `POST /api/action` with `{}` returns the list and the state:
-`{"ok":true,"actions":[{"id":"LEAP_CRAWL","robot":"LEAP Hand","name":"Crawl, legs together"},...],"state":"crawl","action":"LEAP_CRAWL","elapsed_s":12,"duration_s":30}`
+`{"ok":true,"actions":[{"id":"LEAP_CRAWL","arm":"LEAP_HAND","robot":"LEAP Hand","name":"Crawl, legs together"},...],"state":"crawl","action":"LEAP_CRAWL","elapsed_s":12,"duration_s":30}`
 (states: `idle`, `ramp`, `crawl`, `stand`, `holding`, `error` with `error`). Each request also
-counts as the page still being there. `{"start":"LEAP_CRAWL"}` or `"LEAP_CRAWL_WAVE"`,
+counts as the page still being there. `{"start":"LEAP_CRAWL","arm":"LEAP_HAND"}` or
+`"LEAP_CRAWL_WAVE"` (`arm` is the page's Arm type; another one is refused),
 `{"stop":true}`, `{"relax":true}` and `{"check":true}` (adds `"motors":[{"id":0,"ok":true,"deg":12,"torque":false},...]`)
 do the rest; `"motor_bus":"RS485"` runs it on RS-485.
 

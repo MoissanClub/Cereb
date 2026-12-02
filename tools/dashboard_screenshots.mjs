@@ -26,7 +26,8 @@ const SHOTS = [
     set: [['seg', 'hubmode', 'Dongle'], ['input', 'dongssid', 'HomeWiFi'], ['input', 'dongpass', 'password']] },
   { name: 'setup-hub-hotspot', role: 'HUB', set: [['seg', 'hubmode', 'Hotspot']] },
   { name: 'tools-scan', role: 'NODE', tab: 'tools', set: [['click', 'scanbtn']], wait: 3000 },
-  { name: 'tools-action', role: 'NODE', tab: 'tools', set: [['click', 'actstart']], wait: 5000, card: 'actcard' },
+  { name: 'tools-action', role: 'NODE', tab: 'tools', set: [['select', 'devtype', 'LEAP_HAND'], ['click', 'actstart']],
+    wait: 5000, card: 'actcard' },
   { name: 'device', role: 'NODE', tab: 'device', set: [] },
 ];
 
