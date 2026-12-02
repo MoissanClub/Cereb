@@ -10,42 +10,13 @@ the Hub's USB serial port; `cereb-usb-wifi` on the PC turns them into a network 
   reach the PC, and with `--share-internet` the PC's internet.
 
 No ESP-NOW runs in these modes: the board is not a Cereb Hub for nodes at the same time.
-Code: `firmware/src/net/usb_wifi.cpp`, `host/cereb/tools/usb_wifi.py`.
+Code: [`firmware/src/net/usb_wifi.cpp`](../../firmware/src/net/usb_wifi.cpp),
+[`host/cereb/tools/usb_wifi.py`](../../host/cereb/tools/usb_wifi.py).
 
-**Tested (2026-10-30), XIAO ESP32-C5 Hub (and a XIAO ESP32-C3 Hub, last rows), Ubuntu PC:**
-
-| Test | Result |
-|---|---|
-| Dongle, 2.4 GHz (house WiFi, channel 10) | Router 3 ms, internet ping 12 ms |
-| Dongle, 5 GHz (channel 44) | Router 3.5 ms, internet ping 12 ms, download 6.4 Mbit/s, upload 4.9 Mbit/s |
-| Hotspot, 2.4 GHz, phone as client, PC sharing its internet | Phone: download 3.8 Mbit/s, upload 4.3 Mbit/s |
-| Hotspot, 5 GHz (channel 36), phone, PC sharing its internet | Phone: download 4.5 Mbit/s, upload 5.4 Mbit/s; PC to phone ping 4-53 ms |
-| USB link alone, 1,400-byte pings both ways | 4.2 Mbit/s each way at once, 0 lost; 0.8 ms round trip |
-| **XIAO ESP32-C3 Hub:** USB link alone | 4.4 Mbit/s each way at once, 0 lost; 1.0 ms round trip |
-| C3, hotspot (2.4 GHz, channel 6), phone, PC sharing its internet | Phone: download 4.3 Mbit/s, upload 4.3 Mbit/s |
-| C3, dongle (house WiFi, channel 10) | Router 4.5 ms, internet ping 13.5 ms, download 6.9 Mbit/s, upload 5.5 Mbit/s |
-
-**Tested (2026-10-30), the same Hub, MacBook Pro (macOS), online over its own WiFi:**
-
-| Test | Result |
-|---|---|
-| Hotspot, 5 GHz (channel 36), phone, Mac sharing its internet | Phone: download 3.9 Mbit/s, upload 5.3 Mbit/s. `utun6` at 10.77.0.2; Mac to Hub ping 7 ms, to phone 8-15 ms (50 of 50 at 0.1 s, 23 ms average); 1,400-byte pings pass, 1,401 with DF refused |
-| Hotspot cleanup on Ctrl-C | pf anchor empty, `net.inet.ip.forwarding` back to 0, route and `utun6` gone |
-| Dongle, 5 GHz (channel 44), the Mac on the same house WiFi itself | Through `utun6` (`ping -b`, `curl --interface`): router 3.5-4.5 ms, 1.1.1.1 12.8 ms, download 6.7 Mbit/s, upload 5.3 Mbit/s |
-| Dongle with `--default-route` | Internet through `utun6`, the LAN stays on `en0`: 1.1.1.1 12.6 ms, download 6.7 Mbit/s, upload 5.3 Mbit/s; the Mac's own internet traffic ran over it during the test |
-
-- **On macOS, run the helper with your own Python:** `sudo` uses Apple's `/usr/bin/python3`,
-  which has no pyserial. `sudo PYTHONPATH=host "$(which python3)" -m cereb.tools.usb_wifi ...`
-- **`pfctl` prints "No ALTQ support in kernel":** normal on macOS, not an error.
-- **Dongle when the Mac is already on that network:** the helper adds the subnet route and a
-  default route *scoped* to `utunN` (`route -ifscope`): sockets bound to it (`ping -b utunN`,
-  `curl --interface utunN`) go through the Hub, everything else as before. macOS binds a socket
-  to an interface only along a route scoped to it.
-  - Fixed 2026-10-30: the first version added a plain route there instead. `route delete`
-    then took `en0`'s own LAN route with it. If a Mac is left like that (no `192.168.1 ...
-    en0` line in `netstat -rn`), turning its Wi-Fi off and on restores it.
-
-Not yet tested: the Waveshare HAT (its USB goes through a CH343 chip).
+- **Tested (2026-10-30):** both modes on a XIAO ESP32-C5 Hub (2.4 and 5 GHz; Ubuntu and
+  macOS) and a XIAO ESP32-C3 Hub (2.4 GHz; Ubuntu); about 4-6 Mbit/s each way. Results:
+  [history/measurements.md](../history/measurements.md#usb-wifi-dongle-and-hotspot-results-2026-10-30).
+- **Not yet tested:** the Waveshare HAT (its USB goes through a CH343 chip).
 
 ## Setting it up
 
@@ -60,15 +31,21 @@ Not yet tested: the Waveshare HAT (its USB goes through a CH343 chip).
 
    The dongle's and the hotspot's names and passwords are kept apart, so switching modes loses
    neither. Passwords never leave the board: the dashboard shows only whether one is saved.
-2. **On the PC** (Python 3 with `pyserial`, from the repo):
+2. **On the PC** ([install the host tools](getting-started.md#install-the-host-tools), or run
+   from the repo with Python 3 and `pyserial`), as root in a terminal:
    ```
    sudo PYTHONPATH=host python3 -m cereb.tools.usb_wifi [PORT] [--default-route] [--share-internet]
    ```
    or `sudo cereb-usb-wifi ...` when the host package is installed.
+   - **macOS:** use your own Python: `sudo` runs Apple's `/usr/bin/python3`, which has no
+     pyserial. `sudo PYTHONPATH=host "$(which python3)" -m cereb.tools.usb_wifi ...`
    - **PORT:** the Hub's serial port. It defaults to the only Espressif port on Linux, or the
      only `/dev/cu.usbmodem*` on macOS; give it when there are several.
-   - **Stopping it:** leave it running. Ctrl-C (or SIGTERM) removes its routes and NAT, and the
-     interface goes away with it.
+   - **`--name`:** the interface name on Linux (default `cereb0`).
+   - **Leave it running.** Ctrl-C (or SIGTERM) removes its routes and NAT, and the interface
+     goes away with it.
+   - **It holds the Hub's serial port:** stop it before flashing the Hub.
+   - **macOS:** `pfctl` printing "No ALTQ support in kernel" is normal, not an error.
 
 It prints the Hub's state and its once-a-second `[status]` line (packets each way, drops).
 
@@ -77,7 +54,11 @@ It prints the Hub's state and its once-a-second `[status]` line (packets each wa
 - **Default:** only the joined network's subnet is routed through the Hub.
 - **If the PC is already on that network itself** (for example over its own WiFi): its own
   interface stays preferred, and the helper says so. Reach the network through the Hub
-  explicitly: `ping -I cereb0 ...`, `curl --interface cereb0 ...`.
+  explicitly:
+  - **Linux:** `ping -I cereb0 ...`, `curl --interface cereb0 ...`;
+  - **macOS:** the helper adds the subnet route and a default route *scoped* to `utunN`
+    (`route -ifscope`), so sockets bound to it go through the Hub (`ping -b utunN`,
+    `curl --interface utunN`) and everything else goes as before.
 - **`--default-route`:** all IPv4 internet traffic goes through the Hub. It adds 0/1 and
   128/1, so the PC's own default route stays and comes back when the helper stops.
 - **IPv4 only:** IPv6 traffic still uses the PC's other interfaces. DNS stays as the PC has it.

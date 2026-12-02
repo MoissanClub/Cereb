@@ -2,8 +2,9 @@
 
 With Motor bus set to CAN, a Cereb node is a classic CAN adapter on its J6 connector. On a
 Linux PC it shows up as an ordinary SocketCAN interface (`can0`, `can_left`, ...), so anything
-that talks SocketCAN uses it unchanged: can-utils, python-can, AgileX's `piper_sdk`,
-lerobot's CAN motor buses.
+that talks SocketCAN uses it unchanged: [can-utils](https://github.com/linux-can/can-utils),
+python-can, AgileX's [`piper_sdk`](https://github.com/agilexrobotics/piper_sdk),
+[lerobot](https://github.com/huggingface/lerobot)'s CAN motor buses.
 
 - **Wired:** the node's USB port speaks slcan; `slcand` turns it into a SocketCAN interface.
   No Hub, no radio.
@@ -59,19 +60,25 @@ The boot log confirms the mode:
 
 ## 3a. Wired: attach the board
 
+- **Needs:** Linux 6.0 or later (kernel slcan) and can-utils for `slcand`.
+
 ```bash
 sudo apt install can-utils
 sudo tools/slcan_up.sh /dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00 can0
 ```
 
 - Use the `/dev/serial/by-id/` name; `ttyACMx` numbers change.
-- `tools/slcan_up.sh PORT NAME [bitrate]` runs `slcand`, sets the bit rate and brings the
-  interface up. Don't use `slcand -o -c -s8` instead: if the board is still booting, those
-  commands are lost and the interface stays silent.
+- [`tools/slcan_up.sh`](../../tools/slcan_up.sh) `PORT NAME [bitrate]` runs `slcand`, sets
+  the bit rate and brings the interface up. Don't use `slcand -o -c -s8` instead: if the board
+  is still booting (just flashed, settings just saved), those commands are lost and the
+  interface stays silent. If that happened, stop `slcand` and run `slcan_up.sh` again.
 - It needs `sudo` in a terminal.
 - Stop it with `sudo pkill -x slcand`; this stops every `slcand`.
 
 ## 3b. Wireless: start the bridge, attach the node
+
+[Install the host tools](getting-started.md#install-the-host-tools) first; they provide
+`cereb-wireless-bridge`.
 
 ```bash
 cereb-wireless-bridge            # leave it running
@@ -79,6 +86,7 @@ cereb-wireless-bridge            # leave it running
 sudo tools/slcan_up.sh /tmp/cereb/can-BBA8 can_w
 ```
 
+- **More than one serial port:** give the Hub's with `--hub-port PORT`.
 - The `can-XXXX` name is the node's MAC's last four hex digits, so it stays the same across
   restarts.
 - **Restarting the bridge** gives the PTY a new `/dev/pts` number. Stop `slcand` and run
@@ -100,8 +108,6 @@ timeout 5 candump can0 | wc -l      # PiPER: about 15,000 (3,000 frames/s)
 - **Only one ID, over and over** (a PiPER: 0x2A4): nothing on the bus acknowledges, so the arm
   resends its first frame forever. Happens when Cereb is the only other node and is open
   listen-only. Open normally (the default): Cereb ACKs but sends nothing.
-- **The interface is up but silent right after flashing or saving settings:** `slcand` was
-  started while the board was booting; stop it and run `slcan_up.sh` again.
 
 ## 5. Using it from other programs
 
@@ -117,7 +123,7 @@ bus = can.Bus(interface="socketcan", channel="can_w")
 print(bus.recv(1.0))
 ```
 
-**AgileX `piper_sdk`** (0.6.2; `pip install piper_sdk python-can`):
+**AgileX `piper_sdk`** (`pip install piper_sdk==0.6.2 python-can`):
 ```python
 from piper_sdk import C_PiperInterface_V2
 piper = C_PiperInterface_V2("can_w")     # or the wired name
@@ -127,8 +133,8 @@ print(piper.GetPiperFirmwareVersion(), piper.GetArmJointMsgs())
 - `C_PiperInterface_V2`'s default checks accept a Cereb interface.
 - Its scripts (`piper_sdk/demo`) and other AgileX code that takes an interface name work the
   same way. Give them Cereb's name.
-- **Skip AgileX's `can_activate.sh`/`can_config.sh`.** They set up AgileX's own USB adapter;
-  `slcan_up.sh` has already set up Cereb's interface.
+- **Skip AgileX's `can_activate.sh`/`can_config.sh`** (in piper_sdk's `piper_sdk/` folder).
+  They set up AgileX's own USB adapter; `slcan_up.sh` has already set up Cereb's interface.
 - **Not tried yet:** AgileX's ROS packages. They take the interface as a parameter, so they
   should work the same way.
 
@@ -138,12 +144,12 @@ under that name (`sudo tools/slcan_up.sh /tmp/cereb/can-BBA8 can_left`).
 **Cereb's SO-101 -> PiPER teleop:** `--piper can_w`
 ([so101-piper-teleop.md](so101-piper-teleop.md)).
 
-**lerobot:** in the checkout used here, lerobot has no PiPER robot. Its CAN motor buses
+**lerobot:** lerobot 0.5.2 (checked 2026-12-01) has no PiPER robot. Its CAN motor buses
 (`lerobot/motors/damiao`, `robstride`, used by OpenArm) open SocketCAN by name, so a Cereb
 interface goes where they ask for the CAN port, e.g. `--robot.port=can_w`. Two differences:
-- **CAN FD is off.** lerobot's DaMiao bus uses CAN FD by default and Cereb is classic CAN
-  only: pass `--robot.use_can_fd=false`. The motors must also be set to classic CAN at the
-  same bit rate.
+- **CAN FD is off.** lerobot's DaMiao and RobStride buses use CAN FD by default and Cereb is
+  classic CAN only: pass `--robot.use_can_fd=false`. The motors must also be set to classic
+  CAN at the same bit rate.
 - **Skip `lerobot-setup-can`:** it sets up FD adapters; `slcan_up.sh` has already set up
   Cereb's interface.
 - **Not tried yet** with a DaMiao or RobStride arm.
@@ -163,7 +169,8 @@ interface goes where they ask for the CAN port, e.g. `--robot.port=can_w`. Two d
 ## Counters and debugging
 
 - **Wired:** stop `slcand`, then `PYTHONPATH=host python3
-  host/tests/hardware/test_can_slcan.py --counters PORT`. It shows:
+  host/tests/hardware/test_can_slcan.py --counters PORT`
+  ([test_can_slcan.py](../../host/tests/hardware/test_can_slcan.py)). It shows:
   - `tx_failed`, `rx_missed`, `usb_dropped`, `tx_rejected`;
   - `bus_off_count`, `tec`/`rec`;
   - `bad_lines`.

@@ -5,11 +5,13 @@
 | [guides/](guides/) | How to do things: getting started, configuring, each mode, CAN, OTA, troubleshooting |
 | [architecture.md](architecture.md) | How Cereb works: roles and modes, data paths, firmware structure |
 | [protocol.md](protocol.md) | Radio packets and the Hub's USB framing (source of truth: `firmware/include/config.h`) |
-| [boards.md](boards.md) | The carrier board's circuit, supported boards, pins |
+| [boards.md](boards.md) | Supported boards and their pins; the v1 prototype's TTL circuit |
+| [../hardware/](../hardware/README.md) | Carrier board designs (KiCad), carrier v2's circuit |
 | [wireless-can.md](wireless-can.md) | Wireless CAN: design and measurements |
 | [broadcast-streams.md](broadcast-streams.md) | Which radio traffic is broadcast vs unicast, and why |
 | [roadmap.md](roadmap.md) | Planned work, and the record of the RS-485 and CAN work |
 | [history/](history/) | The original specification, bring-up notes, measurements, past analyses |
+| [../CHANGELOG.md](../CHANGELOG.md) | What changed in each firmware version |
 
 ## History
 
@@ -20,7 +22,5 @@
 | [measurements.md](history/measurements.md) | Latency, delivery, congestion and throughput results |
 | [latency-improvement.md](history/latency-improvement.md) | The crowded-room latency analysis (2026-10) behind broadcast streams |
 
-The spec was once one file, `Cereb_spec.md`; its sections are now in
-[architecture.md](architecture.md) (same numbers, current content),
-[history/original-spec.md](history/original-spec.md) (as written), [boards.md](boards.md) (§2,
-§6.7), [protocol.md](protocol.md) (§4) and the history notes (§3.4.1, §4.1.1, §4.2.x results, §7).
+Code comments cite the original spec's § numbers: [architecture.md](architecture.md) keeps them,
+except §2 and §6.7 ([boards.md](boards.md)) and §4 ([protocol.md](protocol.md)).

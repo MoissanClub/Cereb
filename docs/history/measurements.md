@@ -4,7 +4,7 @@ Latency, synchronization and reliability results, with the conditions they were 
 results (e.g. long teleop runs) are added at the end with their date.
 
 File paths and script names are as they were when each part was written; the current layout
-is in the [README](../../README.md#repository-layout) (`host/*.py` moved into `host/cereb/`,
+is in [CONTRIBUTING.md](../../CONTRIBUTING.md#where-things-live) (`host/*.py` moved into `host/cereb/`,
 `host/tests/` and `host/experiments/`; the C++ tests into `firmware/test/native/`).
 
 ## Measuring latency (`host/experiments/measure_latency.py`)
@@ -903,3 +903,46 @@ Both C5s, 6 Mbps, the PC's own WiFi as the load, 30 s per row.
   - the follower's feedback stream (its arm didn't answer, in either Part B run);
   - wireless mode through a Hub end to end;
   - a loaded channel versus a different AP make (only the ESP32 interferer and one house AP).
+
+## C3 regression check, firmware 0.4.0 (2026-10-15)
+
+*(Moved from docs/boards.md, §6.7, on 2026-12-01.)*
+
+XIAO boards: OTA from 0.3.0 on all three;
+paired mode 0 missed packets in 2 minutes, follower within 0.55; wireless 12,000 read-only
+sync_reads, 0 failed, 39 retried (0.32%; leader before: 0.45%), p50 7.1ms; wired 12,000
+sync_reads, 3 failed -- the same 3 with the previous firmware on the same leader node, so its
+wiring, not this change. Native packet tests, `compare_paired.py`, `compare_dxl_packets.py` and
+`compare_leap_crawl.py` (since removed) pass. The SuperMini and HAT images build; neither has run on hardware
+in this check.
+
+## USB WiFi (dongle and hotspot) results, 2026-10-30
+
+Moved from docs/guides/usb-wifi.md on 2026-12-01.
+
+**Tested (2026-10-30), XIAO ESP32-C5 Hub (and a XIAO ESP32-C3 Hub, last rows), Ubuntu PC:**
+
+| Test | Result |
+|---|---|
+| Dongle, 2.4 GHz (house WiFi, channel 10) | Router 3 ms, internet ping 12 ms |
+| Dongle, 5 GHz (channel 44) | Router 3.5 ms, internet ping 12 ms, download 6.4 Mbit/s, upload 4.9 Mbit/s |
+| Hotspot, 2.4 GHz, phone as client, PC sharing its internet | Phone: download 3.8 Mbit/s, upload 4.3 Mbit/s |
+| Hotspot, 5 GHz (channel 36), phone, PC sharing its internet | Phone: download 4.5 Mbit/s, upload 5.4 Mbit/s; PC to phone ping 4-53 ms |
+| USB link alone, 1,400-byte pings both ways | 4.2 Mbit/s each way at once, 0 lost; 0.8 ms round trip |
+| **XIAO ESP32-C3 Hub:** USB link alone | 4.4 Mbit/s each way at once, 0 lost; 1.0 ms round trip |
+| C3, hotspot (2.4 GHz, channel 6), phone, PC sharing its internet | Phone: download 4.3 Mbit/s, upload 4.3 Mbit/s |
+| C3, dongle (house WiFi, channel 10) | Router 4.5 ms, internet ping 13.5 ms, download 6.9 Mbit/s, upload 5.5 Mbit/s |
+
+**Tested (2026-10-30), the same Hub, MacBook Pro (macOS), online over its own WiFi:**
+
+| Test | Result |
+|---|---|
+| Hotspot, 5 GHz (channel 36), phone, Mac sharing its internet | Phone: download 3.9 Mbit/s, upload 5.3 Mbit/s. `utun6` at 10.77.0.2; Mac to Hub ping 7 ms, to phone 8-15 ms (50 of 50 at 0.1 s, 23 ms average); 1,400-byte pings pass, 1,401 with DF refused |
+| Hotspot cleanup on Ctrl-C | pf anchor empty, `net.inet.ip.forwarding` back to 0, route and `utun6` gone |
+| Dongle, 5 GHz (channel 44), the Mac on the same house WiFi itself | Through `utun6` (`ping -b`, `curl --interface`): router 3.5-4.5 ms, 1.1.1.1 12.8 ms, download 6.7 Mbit/s, upload 5.3 Mbit/s |
+| Dongle with `--default-route` | Internet through `utun6`, the LAN stays on `en0`: 1.1.1.1 12.6 ms, download 6.7 Mbit/s, upload 5.3 Mbit/s; the Mac's own internet traffic ran over it during the test |
+
+- **macOS dongle route fix (2026-10-30):** the first version added a plain route (not scoped to
+  `utunN`) when the Mac was already on the dongle's network. `route delete` then took `en0`'s own
+  LAN route with it. If a Mac is left like that (no `192.168.1 ... en0` line in `netstat -rn`),
+  turning its Wi-Fi off and on restores it.
