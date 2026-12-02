@@ -173,15 +173,31 @@ moves it. If this page stops for 1.5 s, the servo stops and holds where it is.</
 
 <div class="card hide" id="actcard"><h2>Actions</h2>
 <div class="hint">Built-in programs for the Robot picked on Setup. They move it: clear the space around it first.
-If this page stops for 1.5 s, the run stops: the hand stands and holds.</div>
+If this page stops for 1.5 s, a run stops and holds.</div>
 <label class="f" for="actsel">Action</label><select id="actsel"></select>
 <div class="hint" id="actnone"></div>
-<div class="row fill"><button class="btn primary" id="actstart" onclick="actDo({start:V('actsel'),arm:V('devtype')})">Start</button>
+<div id="actgeneric"><div class="row fill"><button class="btn primary" id="actstart" onclick="actDo({start:V('actsel'),arm:V('devtype')})">Start</button>
 <button class="btn" id="actstop" onclick="actDo({stop:true})">Stop</button>
 <button class="btn" id="actrelax" onclick="actDo({relax:true})">Relax</button>
 <button class="btn" id="actcheck" onclick="actDo({check:true})">Check</button></div>
 <dl id="actread" style="margin-top:12px"></dl>
 <div class="out" id="actmsg"></div></div>
+<div id="teachpanel" class="hide">
+<div class="hint"><b>Record</b>: torque goes off; move the arm by hand, up to 30 s. <b>Play</b>: the arm
+moves gently to the first pose, then repeats the motion and holds the last pose. Recordings stay
+on the board. On a leader arm, playback is slow and weak.</div>
+<label class="f" for="tslot">Recording</label><select id="tslot"></select>
+<div class="row fill"><button class="btn primary" id="trec" onclick="teachDo({record:true})">Record</button>
+<button class="btn" id="tstop" onclick="teachDo({stop:true})">Stop</button></div>
+<div class="row fill"><button class="btn" id="tplay" onclick="teachDo({play:true})">Play</button>
+<button class="btn" id="tloop" onclick="teachDo({play:true,loop:true})">Loop</button>
+<button class="btn" id="trelax" onclick="teachDo({relax:true})">Relax</button></div>
+<div class="row fill"><button class="btn" id="tdown" onclick="teachDown()">Download</button>
+<button class="btn" id="tup" onclick="$('tfile').click()">Upload</button>
+<button class="btn" id="tdel" onclick="teachDo({delete:true})">Delete</button></div>
+<input type="file" id="tfile" accept=".csv,text/csv" class="hide">
+<dl id="tread" style="margin-top:12px"></dl>
+<div class="out" id="tmsg"></div></div></div>
 
 <div class="card" id="rs485scan"><h2>RS-485 self-test</h2>
 <div class="hint">Loopback on this board, 57,600 to 4M baud. Nothing needs to be connected.</div>
@@ -473,13 +489,16 @@ holding:'Holding the standing pose (torque on)',error:'Stopped'};
 async function actReq(b){try{return await(await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify(Object.assign({motor_bus:V('motorbus')},b))})).json();}catch(e){return null;}}
 async function actInit(){if(ACTLIST)return;ACTLIST=[];const j=await actReq({});actShow(j);if(actRunning(j)&&!ACTLOOP)actLoop();}
-// Only the actions for the Arm type on Setup (no need to save it first).
+// Only the actions for the Robot on Setup (no need to save it first).
 function actFill(){if(!ACTLIST||!ACTLIST.length)return;const t=V('devtype'),sel=$('actsel'),cur=sel.value;
 const mine=ACTLIST.filter(a=>a.arm===t),o=$('devtype').selectedOptions[0];
 sel.innerHTML=mine.map(a=>'<option value="'+a.id+'">'+a.name+'</option>').join('');
 if(mine.some(a=>a.id===cur))sel.value=cur;
 $('actnone').textContent=mine.length?'':'No actions for '+(o?o.text:t)+'. Pick the Robot on Setup (no need to save).';
-show('actsel',mine.length>0);actButtons();}
+show('actsel',mine.length>0);actButtons();actPanel();}
+// Teach and replay has its own controls (panel 'teach', /api/teach).
+function actPanel(){const a=(ACTLIST||[]).find(x=>x.id===V('actsel'));const teach=!!a&&a.panel==='teach';
+show('actgeneric',!teach);show('teachpanel',teach);if(teach)teachInit();}
 let ACTLAST=null;
 function actButtons(){const run=actRunning(ACTLAST),none=!$('actsel').options.length;
 $('actstart').disabled=run||none;$('actstop').disabled=!run;$('actcheck').disabled=run||none;$('actsel').disabled=run;}
@@ -501,6 +520,49 @@ if(j.state==='crawl')st+=', '+j.elapsed_s+' / '+j.duration_s+' s';
 $('actread').innerHTML='<dt>State</dt><dd>'+st+'</dd>';
 actButtons();
 if(j.error)m.innerHTML='<span class="fail">'+j.error+'</span>';}
+// Teach and replay (web_gateway.cpp /api/teach, motor/teach_replay.h): asks for the state about
+// three times a second while it records or plays; the board stops it if the page goes away.
+let TINIT=false,TLOOP=false,TLAST=null;
+const TSTATE={idle:'Idle',recording:'Recording',to_start:'Moving to the first pose',playing:'Playing',
+holding:'Holding the last pose (torque on)'};
+async function teachReq(b){try{return await(await fetch('/api/teach',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify(Object.assign({motor_bus:V('motorbus'),slot:+V('tslot')||1},b))})).json();}catch(e){return null;}}
+const teachActive=j=>!!j&&(j.state==='recording'||j.state==='to_start'||j.state==='playing');
+async function teachInit(){if(TINIT)return;TINIT=true;const j=await teachReq({});teachShow(j);if(teachActive(j)&&!TLOOP)teachLoop();}
+async function teachDo(b){const sl=+V('tslot'),has=TLAST&&TLAST.slots&&TLAST.slots[sl-1]!==null;
+const held=TLAST&&TLAST.state==='holding';
+if(b.record&&(has||held)&&!confirm((has?'Recording '+sl+' is replaced. ':'')+(held?'Torque goes off: a raised arm drops. ':'')+'Record?'))return;
+if(b.relax&&!confirm('Torque goes off on every joint: a raised arm drops. Relax?'))return;
+if(b.delete&&!confirm('Delete recording '+sl+'?'))return;
+$('tmsg').textContent='';const j=await teachReq(b);teachShow(j);if(teachActive(j)&&!TLOOP)teachLoop();}
+async function teachLoop(){TLOOP=true;let j;
+do{await new Promise(r=>setTimeout(r,300));j=await teachReq({});teachShow(j);}while(j===null||teachActive(j));
+TLOOP=false;}
+function teachShow(j){const m=$('tmsg');
+if(!j){m.innerHTML='<span class="fail">No answer from the board.</span>';return;}
+if(j.slots){TLAST=j;const sel=$('tslot'),cur=sel.value||String(j.slot||1);
+sel.innerHTML=j.slots.map((d,i)=>'<option value="'+(i+1)+'">Recording '+(i+1)+' \u00b7 '
++(d===null?(j.state==='recording'&&j.slot===i+1?'recording...':'empty'):d.toFixed(1)+' s')+'</option>').join('');
+sel.value=teachActive(j)?String(j.slot):cur;}
+let st=TSTATE[j.state]||j.state;
+if(j.state==='recording')st+=', '+j.elapsed_s.toFixed(1)+' / '+j.max_s+' s';
+if(j.state==='playing')st+=', '+j.elapsed_s.toFixed(1)+' / '+j.duration_s.toFixed(1)+' s'+(j.loop?', looping':'');
+$('tread').innerHTML='<dt>State</dt><dd>'+st+'</dd>';
+const run=teachActive(j),sl=+$('tslot').value,empty=!j.slots||j.slots[sl-1]===null;
+$('trec').disabled=run;$('tstop').disabled=!run;$('tplay').disabled=run||empty;$('tloop').disabled=run||empty;
+$('tdown').disabled=run||empty;$('tup').disabled=run;$('tdel').disabled=run||empty;$('tslot').disabled=run;
+if(!j.ok&&j.error)m.innerHTML='<span class="fail">'+j.error+'</span>';
+else if(j.error)m.innerHTML='<span class="fail">'+j.error+'</span>';}
+function teachDown(){const a=document.createElement('a');a.href='/api/teach/csv?slot='+V('tslot');
+a.download='cereb-teach-'+V('tslot')+'.csv';document.body.appendChild(a);a.click();a.remove();}
+$('tfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+const sl=V('tslot'),m=$('tmsg');if(TLAST&&TLAST.slots[sl-1]!==null&&!confirm('Recording '+sl+' is replaced. Upload?'))return;
+m.textContent='Uploading...';const fd=new FormData();fd.append('file',f);
+let j=null;try{j=await(await fetch('/api/teach/csv?slot='+sl,{method:'POST',body:fd})).json();}catch(x){}
+m.innerHTML=!j?'<span class="fail">No answer from the board.</span>':j.ok?'Uploaded to recording '+sl+'.':'<span class="fail">'+j.error+'</span>';
+teachShow(await teachReq({}));});
+$('tslot').addEventListener('change',()=>{if(TLAST)teachShow(TLAST);});
+$('actsel').addEventListener('change',actPanel);
 function actCheck(ms){const bad=ms.filter(x=>!x.ok).map(x=>x.id),err=ms.filter(x=>x.hw_error);
 let h=(bad.length?'<span class="fail">No answer from motor'+(bad.length>1?'s ':' ')+bad.join(', ')+'.</span>'
 :'All '+ms.length+' motors answered.')+'<table class="tight"><tr><th>ID</th><th>Angle</th><th>Torque</th><th>Error</th></tr>';
