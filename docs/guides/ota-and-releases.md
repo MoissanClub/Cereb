@@ -45,6 +45,8 @@ board:
 
 ## Updating over WiFi
 
+<img src="../images/dashboard-device.png" width="240" alt="Device tab: This board, Diagnostics, Firmware update">
+
 1. **Get the image:** the release's plain `.bin`, or your own build
    (`tools/pio.sh run -d firmware -e <env>` makes `firmware/.pio/build/<env>/firmware.bin`; envs in
    [getting-started.md](getting-started.md)).

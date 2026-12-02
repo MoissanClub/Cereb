@@ -10,6 +10,13 @@ boards on different protocol versions don't talk to each other.
 
 ## Unreleased
 
+- Dashboard: the Scan bus results fit a phone; the table was wider than the screen and hid
+  the **Test** buttons. Baud rates show as `1M`, `57.6k`.
+- Docs: phone screenshots of the dashboard's Setup tab in every node and Hub mode, the Tools
+  scan and the Device tab (configuring.md and each mode's guide). `tools/dashboard_screenshots.mjs`
+  makes them from `tools/dashboard_preview.py` (new `--healthy`; it also shows the real firmware
+  version now).
+
 ## 0.8.1 (2026-11-30)
 
 The first release for the public repository. The firmware is 0.8.0's, rebuilt; boards on 0.8.0

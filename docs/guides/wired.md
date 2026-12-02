@@ -14,6 +14,8 @@ node's port. No Hub and no radio are involved.
    servos' rate: 1,000,000 for an [SO-101](https://github.com/TheRobotStudio/SO-ARM100),
    4,000,000 for a [LEAP Hand](https://leaphand.com). Save; the node reboots into wired mode.
    Or `POST /api/settings` with `{"node_mode":"WIRED","baud_rate":1000000}`.
+
+   <img src="../images/dashboard-setup-node-wired.png" width="220" alt="Setup tab: Node, Wired">
 3. Use the node's USB port (e.g. `/dev/ttyACM0`) wherever the host software asks for the
    servo adapter's port, at the servos' baud rate as usual.
 

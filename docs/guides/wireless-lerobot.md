@@ -17,6 +17,8 @@ every node registered with the Hub its own serial port. lerobot needs no code ch
 | Node on the leader arm ([SO-101](https://github.com/TheRobotStudio/SO-ARM100)) | Node | Wireless | Leader | 1,000,000 |
 | Node on the follower arm | Node | Wireless | Follower | 1,000,000 |
 
+<table><tr><th>Hub</th><th>Leader and follower node (Arm role per arm)</th></tr><tr><td valign="top"><img src="../images/dashboard-setup-hub-bridge.png" width="220" alt="Setup tab: Hub, Bridge"></td><td valign="top"><img src="../images/dashboard-setup-node-wireless.png" width="220" alt="Setup tab: Node, Wireless, Leader"></td></tr></table>
+
 - **Arm role** in wireless mode only names the PC link (`/tmp/cereb/leader-XXXX`).
 - **Nodes only need power** once configured; their USB cable can be unplugged.
 
