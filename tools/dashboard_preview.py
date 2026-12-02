@@ -105,7 +105,9 @@ class FakeAction:
     """/api/action: the LEAP Hand crawl on a clock (ramp 1 s, crawl 30 s, stand 1.5 s), stopping
     like the board when the page stops asking."""
     ACTIONS = [{"id": "LEAP_CRAWL", "arm": "LEAP_HAND", "robot": "LEAP Hand", "name": "Crawl, legs together"},
-               {"id": "LEAP_CRAWL_WAVE", "arm": "LEAP_HAND", "robot": "LEAP Hand", "name": "Crawl, one leg at a time"}]
+               {"id": "LEAP_CRAWL_WAVE", "arm": "LEAP_HAND", "robot": "LEAP Hand", "name": "Crawl, one leg at a time"},
+               {"id": "SO101_TEACH", "arm": "SO101_ARM", "robot": "SO-101 arm", "name": "Teach and replay",
+                "panel": "teach"}]
 
     def __init__(self):
         self.state, self.action, self.t0, self.last = "idle", None, 0.0, 0.0
@@ -142,6 +144,70 @@ class FakeAction:
         return out
 
 
+class FakeTeach:
+    """/api/teach: three slots in memory (slot 1 holds 12.4 s); recording and playing on a clock,
+    stopping like the board when the page stops asking."""
+
+    def __init__(self):
+        self.slots = [12.4, None, None]
+        self.state, self.slot, self.loop, self.t0, self.last = "idle", 1, False, 0.0, 0.0
+
+    def tick(self, now):
+        if self.state in ("recording", "to_start", "playing") and now - self.last > 1.5:
+            self.stop(now)
+        if self.state == "recording" and now - self.t0 >= 30:
+            self.stop(now)
+        if self.state == "to_start" and now - self.t0 >= 1.0:
+            self.state, self.t0 = "playing", self.t0 + 1.0
+        if self.state == "playing" and now - self.t0 >= self.slots[self.slot - 1]:
+            self.state, self.t0 = ("to_start" if self.loop else "holding"), now
+
+    def stop(self, now):
+        if self.state == "recording":
+            self.slots[self.slot - 1] = round(now - self.t0, 1) or None
+            self.state = "idle"
+        elif self.state in ("to_start", "playing"):
+            self.state = "holding"
+
+    def handle(self, req):
+        now = time.monotonic()
+        self.tick(now)
+        self.last = now
+        out = {"ok": True}
+        slot = req.get("slot", 1)
+        if req.get("record"):
+            self.state, self.slot, self.t0 = "recording", slot, now
+            self.slots[slot - 1] = None
+        elif req.get("play"):
+            if self.slots[slot - 1] is None:
+                out = {"ok": False, "error": f"recording {slot} is empty"}
+            else:
+                self.state, self.slot, self.loop, self.t0 = "to_start", slot, bool(req.get("loop")), now
+        elif req.get("stop"):
+            self.stop(now)
+        elif req.get("relax"):
+            self.stop(now)
+            self.state = "idle"
+        elif req.get("delete"):
+            self.slots[slot - 1] = None
+        out.update(state=self.state, slot=self.slot, slots=list(self.slots))
+        if self.state == "recording":
+            out.update(elapsed_s=round(now - self.t0, 1), max_s=30)
+        if self.state == "playing":
+            out.update(elapsed_s=round(now - self.t0, 1), duration_s=self.slots[self.slot - 1], loop=self.loop)
+        return out
+
+    def csv(self, slot):
+        if self.slots[slot - 1] is None:
+            return f"# recording {slot} is empty\n"
+        rows = ["# cereb teach and replay, SO-101 arm, 50 frames a second, lerobot-normalized",
+                "t,shoulder_pan,shoulder_lift,elbow_flex,wrist_flex,wrist_roll,gripper"]
+        for f in range(int(self.slots[slot - 1] * 50)):
+            t = f / 50
+            rows.append(f"{t:.2f}," + ",".join(f"{30 * math.sin(t + j):.2f}" for j in range(5)) + f",{50 + 40 * math.sin(t):.2f}")
+        return "\n".join(rows) + "\n"
+
+
 def fake_piper(req):
     """/api/piper: a resting PiPER, joint 1 swaying, joint 3 slightly past its limit."""
     if req.get("release"):
@@ -174,6 +240,7 @@ def main():
     info, settings = make_state(args)
     servo = FakeServo()
     action = FakeAction()
+    teach = FakeTeach()
 
     class Handler(BaseHTTPRequestHandler):
         def reply(self, body, ctype="application/json", code=200):
@@ -198,6 +265,9 @@ def main():
                 self.reply(info)
             elif path == "/api/coredump":
                 self.reply({"error": "no crash dump saved"}, code=404)
+            elif path == "/api/teach/csv":
+                slot = int(self.path.split("slot=")[-1]) if "slot=" in self.path else 1
+                self.reply(teach.csv(slot).encode(), "text/csv")
             elif path == "/api/diagnostics":
                 self.reply({"report": "cereb-diagnostics", "report_version": 1, "info": info,
                             "settings": settings,
@@ -227,6 +297,14 @@ def main():
                 self.reply({"rebooting": True})
             elif path == "/api/servo":
                 self.reply(servo.handle(json.loads(body)))
+            elif path == "/api/teach":
+                self.reply(teach.handle(json.loads(body)))
+            elif path == "/api/teach/csv":
+                slot = int(self.path.split("slot=")[-1]) if "slot=" in self.path else 1
+                frames = sum(1 for line in body.decode(errors="replace").splitlines()
+                             if line[:1].isdigit() or line[:1] == "-")
+                teach.slots[slot - 1] = round(frames / 50, 1) if frames else None
+                self.reply({"ok": True} if frames else {"ok": False, "error": "no frames in the file"})
             elif path == "/api/action":
                 self.reply(action.handle(json.loads(body)))
             elif path == "/api/piper":

@@ -36,6 +36,7 @@ runs the same firmware: what it does is a setting, chosen on the board's own web
 | **Drive a follower arm from a leader arm, no PC** | a node per arm | [Quickstart](docs/quickstart/paired.md) |
 | **Use a board as a USB servo adapter** (instead of a U2D2 or URT-1) | one node | [Quickstart](docs/quickstart/wired.md) |
 | **Use the Hub as your PC's WiFi** | one Hub | [Quickstart](docs/quickstart/pc-wifi.md) |
+| **Teach an SO-101 a motion** by hand, then play it back | one node | [Quickstart](docs/quickstart/teach-replay.md) |
 | **Make a LEAP Hand crawl**, started from your phone | one node | [Quickstart](docs/quickstart/leap-crawl.md) |
 | **Update the firmware** | | [Quickstart](docs/quickstart/update.md) |
 | **Something went wrong:** get a diagnostics report | | [Quickstart](docs/quickstart/diagnostics.md) |
@@ -74,7 +75,7 @@ Pins and details: [docs/boards.md](docs/boards.md).
 - **Quickstarts:** [wireless + lerobot](docs/quickstart/wireless.md) ·
   [leader → follower, no PC](docs/quickstart/paired.md) ·
   [USB servo adapter](docs/quickstart/wired.md) · [the Hub as the PC's WiFi](docs/quickstart/pc-wifi.md) ·
-  [LEAP Hand crawl](docs/quickstart/leap-crawl.md) · [updating the firmware](docs/quickstart/update.md) ·
+  [SO-101 teach and replay](docs/quickstart/teach-replay.md) · [LEAP Hand crawl](docs/quickstart/leap-crawl.md) · [updating the firmware](docs/quickstart/update.md) ·
   [diagnostics report](docs/quickstart/diagnostics.md)
 - **Guides:** [getting started](docs/guides/getting-started.md) ·
   [configuring a board](docs/guides/configuring.md) ·

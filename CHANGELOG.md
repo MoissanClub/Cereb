@@ -10,6 +10,13 @@ boards on different protocol versions don't talk to each other.
 
 ## Unreleased
 
+- Actions: **Teach and replay** for the SO-101. Record a motion moved by hand (torque off, 50
+  poses a second, up to 30 s) into one of three slots kept on flash, then play it once or in a
+  loop: the arm is set up like a paired follower, moves gently to the first pose, plays at the
+  recorded speed and holds the last pose. Poses are lerobot-normalized, so a recording plays on
+  any calibrated SO-101; download and upload them as CSV. `POST /api/teach`,
+  `/api/teach/csv`. Quickstart: docs/quickstart/teach-replay.md.
+
 - Actions: built-in programs a node runs from the dashboard (Tools tab, Configuration Mode),
   started and stopped from the phone. The first is the LEAP Hand crawl, in two gaits (legs
   together, or one at a time): set up the motors, open the hand, crawl 30 s, stand and hold.

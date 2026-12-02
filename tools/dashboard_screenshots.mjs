@@ -28,6 +28,8 @@ const SHOTS = [
   { name: 'tools-scan', role: 'NODE', tab: 'tools', set: [['click', 'scanbtn']], wait: 3000 },
   { name: 'tools-action', role: 'NODE', tab: 'tools', set: [['select', 'devtype', 'LEAP_HAND'], ['click', 'actstart']],
     wait: 5000, card: 'actcard' },
+  { name: 'tools-teach', role: 'NODE', tab: 'tools', set: [['select', 'devtype', 'SO101_ARM'], ['select', 'tslot', '1'],
+    ['click', 'tloop']], wait: 4000, card: 'actcard' },
   { name: 'device', role: 'NODE', tab: 'device', set: [] },
 ];
 

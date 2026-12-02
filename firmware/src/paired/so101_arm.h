@@ -29,6 +29,15 @@ class So101Arm : public PairedArm {
   bool readState(float out_normalized[], int16_t out_load[], int16_t out_speed[]) override;
 
   void setTorque(uint8_t joint, bool enable, uint16_t limit) override;
+
+  // For the dashboard's teach and replay (motor/teach_replay.h), in Configuration Mode: closes
+  // the bus UART again (as bus_scan.cpp does), and starts another soft start toward the next
+  // goal (a replay going back to its first pose).
+  void end() {
+    bus_.end();
+    ready_ = false;
+  }
+  void restartSoftStart() { soft_start_ = true; }
   void printCheck() override;
   uint8_t takeServoErrors() override {
     uint8_t e = servo_errors_;
