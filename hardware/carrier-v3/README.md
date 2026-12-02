@@ -1,104 +1,163 @@
 # Cereb v3 Carrier (planned)
 
-The v2 carrier with these changes:
-- **Module:** an Espressif **ESP32-C5-MINI-1** soldered directly to the board, replacing the Seeed XIAO ESP32-C3.
-- **CAN:** the port is upgraded to **CAN FD**. It carries signals only (H, L, GND) on a 3-pin screw terminal; the arm brings its own supply.
-- **Input:** **4.5–24 V** (v2: 6–48 V). It keeps running from a single Li-ion cell down to about 3.4 V.
-- **Rails:** one 3.3 V rail, with no 5 V rail.
-- **Ports:** **10 A** TTL and RS-485 ports powered from the input (v2: about 3 A).
-- **New:** interface LEDs.
+The v2 carrier with these changes (decided 2026-11-10):
+- **Module:** an Espressif **ESP32-C5-MINI-1** (PCB antenna) soldered to the board, replacing the
+  XIAO. It brings dual-band Wi-Fi, on-chip CAN FD and 22 GPIOs; the board provides USB-C, EN,
+  BOOT and the 3.3 V rail.
+- **CAN:** one port, upgraded to **CAN FD**. It carries signals only (H, L, GND) on a 3-pin
+  screw terminal; the arm brings its own supply.
+- **Input:** **4.5-24 V** (v2: 6-48 V). The logic also runs from USB alone, with the motor
+  ports unpowered.
+- **Ports:** TTL and RS-485 powered from the input, **3 A** each (5 A considered), behind **one
+  input fuse**, with no per-port jumper or switch. Arms that need more get their own supply.
+- **Power parts:** a Diodes **AP64200** buck for 3.3 V and a **P-FET** reverse-polarity stage,
+  both cheap and well stocked at JLC.
+- **New:** interface LEDs and input-voltage sensing.
 - **Goals:** a smaller board and a lower BOM cost.
+
+## Module: ESP32-C5-MINI-1
+
+- **Why not the XIAO ESP32-C5** (considered 2026-11-10): it powers itself through a USB/battery
+  power mux that cuts out below 4.33 V on its 5V pin, its 3V3 pin is an output only, and its
+  header has 11 GPIOs, all used by v2. With the module, v3 has its own 3.3 V rail and enough
+  pins for the LEDs, the voltage sense and the transceiver's standby pin.
+- **Which:** ESP32-C5-MINI-1-N4 (4 MB flash, no PSRAM), chip revision v1.2 (the current
+  production part, LCSC C54951860; the earlier C50346179 is discontinued). The MINI-1-N8R2
+  (8 MB + 2 MB PSRAM) only if firmware needs PSRAM; it takes GPIO15 for the PSRAM.
+- **Antenna:** the PCB antenna (MINI-1). The MINI-1U (external antenna, U.FL-type connector on
+  the module) has the same 65 pads at the same positions: it is the MINI-1 without the 5.9 mm
+  antenna section, and pin 49 is NC on the MINI-1, an optional antenna pad on the MINI-1U. So
+  one footprint with the antenna keep-out takes either; the MINI-1U is a build option for
+  boards inside a metal arm base. Source: ESP32-C5-MINI-1 & MINI-1U datasheet v1.4, Tables
+  3-1/3-2, Figures 11-1/11-2.
+- **Size:** 15.4 x 21.3 x 2.4 mm, 65 pads including a 3 x 3 centre ground pad, so it needs
+  reflow (JLC assembly, or hot air/hot plate by hand).
+
+### Sourcing (checked 2026-11-10)
+
+| Where | Price | Stock |
+|---|---|---|
+| Espressif's official AliExpress store (MINI-1 / 1U, chip v1.2) | about $4.20 | about 195 |
+| A distributor listed on Findchips (MINI-1-N4) | $3.73 | 80 |
+| Future Electronics (MINI-1-N4) | $2.44 at 3,250+ | 0, 8-week lead time |
+| Espressif direct | $3.50 sample reference; MOQ 3,250 through sales | |
+| JLC / LCSC | $8.01 (1-199), $3.20 (200+) for C54951860 | 0 |
+| Digi-Key | no C5-MINI listing | |
+| Mouser | not checked (page didn't load) | |
+
+- **Prototypes:** buy the modules from Espressif's store (10-20 for a first run) and send them
+  to JLC as consigned parts for assembly. Check Mouser and Digi-Key in a browser first; JLC's
+  global sourcing can buy from them if they list it.
+- **Cost:** about $4 against $6.90 for a XIAO ESP32-C5, minus the USB-C, ESD and EN/BOOT parts
+  v3 now carries (about $1-2).
+- **If the MINI-1 stays scarce:** the ESP32-C5-WROOM-1 (larger, same chip) as a second
+  footprint option; it was also out of stock at JLC/LCSC and Digi-Key on 2026-11-10.
 
 ## Why the ESP32-C5
 
-| | ESP32-C3 (v2, XIAO) | ESP32-C5 (v3) |
+| | ESP32-C3 (v2, XIAO) | ESP32-C5 (v3, MINI-1) |
 |---|---|---|
 | CAN | 1 TWAI controller, classic CAN only. FD frames are treated as errors | **2 TWAI controllers**, classic CAN and **CAN FD** |
 | Wi-Fi | 2.4 GHz, Wi-Fi 4 | **Dual-band 2.4 + 5 GHz**, Wi-Fi 6 |
-| USB | Serial/JTAG on GPIO18/19 | Serial/JTAG on IO13 (D−) / IO14 (D+) |
-| Module | XIAO daughterboard | ESP32-C5-MINI-1: 15.4 × 21.3 × 2.4 mm, PCB antenna, 22 GPIO. Options: -N4 (4 MB flash) or -N8R2 (8 MB flash + 2 MB PSRAM). The MINI-1U (15.4 × 15.4 mm) has a W.FL/MHF IV connector for an external antenna |
 
 - **CAN FD.** DaMiao motors (OpenArm, reBot B601-DM) support both classic CAN and CAN FD, and OpenArm's command-line tool defaults to CAN FD at 1 Mbit/s arbitration and 5 Mbit/s data ([openarm_can](https://github.com/enactic/openarm_can)). mjbots moteus needs FD. The C5 does it on-chip, so no external SPI CAN-FD controller (MCP2518FD) is needed.
-- **5 GHz.** Teleop links on 2.4 GHz share the band with venue Wi-Fi, Bluetooth and other robots. 5 GHz has more non-overlapping channels and less congestion, which should cut latency spikes and packet loss at demos, hackathons and in labs. Keeping 2.4 GHz gives range and compatibility.
+- **5 GHz.** Teleop links on 2.4 GHz share the band with venue Wi-Fi, Bluetooth and other robots. 5 GHz has more non-overlapping channels and less congestion. Keeping 2.4 GHz gives range and compatibility.
+- **Already running:** the XIAO ESP32-C5 on the v2 carrier (`cereb-carrier-v2-c5`) passes TTL, RS-485, CAN with a real PiPER, and 2.4/5 GHz Wi-Fi (Hub dongle and hotspot modes).
 
 Sources:
-- [ESP32-C5-MINI-1 datasheet](https://documentation.espressif.com/esp32-c5-mini-1_datasheet_en.html) (v1.4, 2026-09-14)
 - [ESP-IDF TWAI, ESP32-C5](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c5/api-reference/peripherals/twai.html)
 - [ESP-IDF TWAI, ESP32-C3](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/twai.html)
+- [ESP32-C5-MINI-1 & MINI-1U datasheet](https://documentation.espressif.com/esp32-c5-mini-1_mini-1u_datasheet_en.pdf) (v1.4)
 - [ESP32-C5 boot mode selection](https://docs.espressif.com/projects/esptool/en/latest/esp32c5/advanced-topics/boot-mode-selection.html)
 
 ## Power targets
 
 | | v2 | v3 target | Why |
 |---|---|---|---|
-| Input voltage | 6–48 V | **4.5–24 V**. Runs on down to about 3.4 V (single Li-ion cell, nice to have) | Most servo robots run from 5 V (Reachy Mini, LEAP Hand, Amazing Hand, GELLO, Koch leader: about 16% of open-source robots, weighted by popularity), 7.4 V or 12 V. Dynamixel Pro/P-series and Unitree-style RS-485 motors run at 24 V. 48 V was only needed to power CAN arms through J6 |
-| TTL port | ~3 A (JP1 2.54 mm shunt; F2 5 A) | **10 A continuous**, from the input | ALOHA, XLeRobot, Open Duck Mini, Poppy and ToddlerBot average 3.5–5 A on one bus |
-| RS-485 port | ~3 A (JP2 shunt; F3 5 A) | **10 A continuous**, from the input | OP3, OMY, OpenMANIPULATOR-P and Unitree-motor builds average 3–5 A |
-| CAN port | 15 A on J6 (F4, XT30 2+2) | **No power**: CAN-H, CAN-L and GND only | CAN arms (PiPER, OpenArm, reBot) run at 24–48 V from their own supplies. Dropping the power path removes F4, the V_CAN copper and the XT30, and lets the input stop at 24 V |
-
-The figures come from each robot's published specifications and bill of materials. With these limits every listed robot fits on average current. Several still have published supply ratings above 10 A: ALOHA, Open Duck Mini, Reachy Mini, Poppy, ToddlerBot, OP3, ROBOTIS MINI, ReactorX-200 and TonyPi. The ports therefore have to ride through short peaks above 10 A without tripping.
+| Input voltage | 6–48 V | **4.5–24 V**; logic also from USB alone | Most servo robots run from 5 V, 7.4 V or 12 V; Dynamixel Pro/P-series and Unitree-style RS-485 motors at 24 V. 48 V was only needed to power CAN arms through J6 |
+| TTL port | ~3 A (JP1 shunt; F2 5 A) | **3 A**, from the input, always on | Cereb is for wireless control of small arms; the board's supply keeps them simple. Larger robots power the motors separately |
+| RS-485 port | ~3 A (JP2 shunt; F3 5 A) | **3 A**, from the input, always on | as above |
+| CAN port | 15 A on J6 (F4, XT30 2+2) | **No power**: CAN-H, CAN-L and GND only | CAN arms (PiPER, OpenArm, reBot) run at 24–48 V from their own supplies |
 
 ### Why a 24 V maximum
 
 - **24 V, not 12 V:**
   - 24 V RS-485 motors need it.
   - A 12 V servo bus rises well above 12 V when servos regenerate while being back-driven or decelerating, so a "12 V" board would need parts rated about 30 V anyway.
-- **24 V, not 48 V:** now that CAN arms bring their own supply, no port needs more than 24 V. Parts rated about 36–40 V cost and occupy less than v2's 100 V regulator and TVS.
+- **24 V, not 48 V:** with CAN arms bringing their own supply, no port needs more. Parts rated about 40 V cost and occupy less than v2's 100 V regulator and TVS.
 
 ### Input stage
 
-- **One 3.3 V rail, no 5 V rail.** Every load runs at 3.3 V:
-  - the C5;
-  - the 74AHC126 (2–5.5 V);
-  - the SP3485;
-  - the 3.3 V CAN FD transceiver (see CAN FD below).
+Power tree:
 
-  This removes v2's LM5164 5 V buck, and the 5 V the earlier v3 plan needed for a TCAN1051GV/TCAN1042HGV. USB VBUS is sensed through a resistor divider.
-- **3.3 V regulator: a buck from V_RAW, with no buck-boost.**
-  - **Requirements:** rated for at least 36 V, input down to about 3 V, at least 1 A. The MINI-1 datasheet asks for a supply of at least 500 mA, and the transceivers and LEDs come on top.
-  - **Dropout:** it must run at, or close to, 100% duty, so that below 3.3 V in it passes the input through instead of shutting down.
-  - **Candidates:**
-    - TI LM61440: 3–36 V, 4 A, 98% maximum duty, stretches on-time in dropout; LCSC [C3188034](https://www.lcsc.com/product-detail/C3188034.html). It's bigger than needed, so look for a lower-current sibling.
-    - TI LM5166: 3–65 V, true 100% duty, but only 500 mA, which is too tight for Wi-Fi transmit peaks.
+```
+V_IN 4.5-24 V -> F1 (one fuse) -> Q1 P-FET (reverse polarity) -> V_RAW -> TTL and RS-485 ports
+                                                                       -> TVS, bulk caps, V_RAW sense
+V_RAW ---- D_a (Schottky) --+
+                            +-> V_LOGIC -> AP64200 buck -> +3V3: module, 74AHC126, SP3485,
+USB VBUS - D_b (Schottky) --+                                    TCAN3414, LEDs
+```
 
-    Choose the final part on size, price and whether it is a JLC basic part.
-- **Single Li-ion cell (nice to have):**
-  - **What the logic sees:** a cell runs from 4.2 V down to 3.0 V. Above about 3.4 V the rail holds 3.3 V; below that it follows the cell down to the C5's 3.0 V minimum.
-  - **Battery monitoring:** firmware reads V_RAW through a divider on an ADC pin, warns at low voltage and shuts down cleanly.
-  - **No charger on the board.**
-  - **Servos see the cell voltage,** so only servos rated that low work, such as the Dynamixel XL330/XC330 (3.7–6 V). The 7.4 V Feetech STS3215 doesn't.
-- **Undervoltage lockout.** Set the regulator's EN divider to turn on at about 3.2 V, with hysteresis, so a sagging supply doesn't cycle the board. A 5 V supply sagging to 4.3 V under a stall still leaves the 3.3 V rail regulated.
-- **Reverse-polarity FET.** The FET has to work from about 3 V up to 24 V:
-  - **Low end:** at 3 V in, the gate only gets about −3 V. Choose a P-FET with on-resistance specified at V_GS = −2.5 V. The HSU8119 is only specified at −4.5 V.
-  - **High end:** 24 V in is beyond the ±20 V gate limit of most P-FETs, so clamp the gate with a zener (about 12 V) and a series resistor.
-  - **Ideal-diode controller instead:** if v3 uses one (spec W1), pick one that works down to about 3 V. The LM5050-1 starts at 5 V.
-- **TVS.** v2's TVS clamps at about 93 V, for a 48 V input. Use a 24 V standoff part instead (SMBJ24A class). Check that its clamping voltage at the rated pulse current stays below the regulator's absolute maximum and the FET's V_DS rating. If it doesn't, choose a regulator with more headroom.
-- **Supply sag.** At 5 V, a servo stall pulls V_RAW down through the cable, the fuse and Q1. Keep that path short and low-resistance, and add bulk capacitance on V_RAW sized for a 5 V input.
+- **USB alone** (configuring, flashing): VBUS runs the logic through D_b; the motor ports stay
+  unpowered, and nothing reaches the PC's VBUS from V_IN (D_b blocks it) or V_IN from USB (D_a).
+- **D_a, D_b:** 40 V Schottky (SS34, as v2's D1). After D_a's drop the buck sees about 4.1 V at
+  a 4.5 V input, above its 3.8 V minimum, and about 4.6 V from USB.
+- **Load on USB:** the module's Wi-Fi peaks plus the transceivers, about 0.35 A from VBUS
+  through the buck; within USB's 500 mA.
+- **Below about 4.3 V in** the buck stops; single Li-ion cells are out (dropped 2026-11-10).
 
-### 10 A TTL and RS-485 ports: what changes
+- **Reverse polarity: a P-FET with a gate zener** (v2's approach), now that the ports are 3–5 A.
+  - Q1: Diodes DMP4010SK3Q-13, −40 V, 14 mΩ max at −4.5 V (DPAK, C5359358); a 15 V gate zener
+    (BZT52C15, as v2) and 10 kΩ from gate to GND. Details in [spec.md](spec.md) §2.2.
+  - 40 V, not 30 V: reverse polarity and hot-plug ringing on a 24 V input leave a 30 V part
+    (AO4409/AO4447A) too little margin.
+  - Loss at 3 A: at most 0.13 W.
+  - It doesn't block reverse current, so regen from back-driven servos can flow back to the
+    supply, as on v2.
+  - Considered: TI LM74500-Q1 + N-FET (about $1.44 per board at 100, plus a second Extended
+    part, 20 in stock, needs 3.9 V to start). Not worth it at 3–5 A.
+- **One input fuse** for the whole board: an SMD slow-blow, about 4 A for 3 A ports (6.3 A for 5
+  A), rated for stall peaks of tens of milliseconds. A short on one motor cable blows it.
+- **Regulator: Diodes AP64200SP-13** (LCSC C3192345; JLC 19,855 in stock, $0.88 / $0.54 at 100,
+  Extended): 3.8–40 V in (42 V abs max), 2 A, synchronous, SO-8EP.
+  - Runner-up: SCT2432STER (C509398, 3.8–40 V, 3.5 A, $1.32).
+  - No JLC Basic regulator fits (the Basic ones need 5.5 V or more, or are fixed 5 V).
+  - Checked and set aside: TI LMR60420 (starts at 3.0 V, but $3.24 and 21 in stock), LM61440
+    (needs 3.95 V to start, $4.40), LMR33630 (38 V abs max, below the TVS clamp).
+  - Before layout, read the AP64200 datasheet for its start-up threshold, switching frequency,
+    maximum duty and inductor.
+- **TVS:** a 24 V standoff part (SMBJ24A class). Its clamping voltage at the rated pulse current
+  must stay below the regulator's 42 V abs max and the P-FET's 40 V. At 3 A ports the regen
+  energy is small, so an SMBJ (or SMAJ) is enough.
+- **Bulk capacitance on V_RAW** sized for a 5 V input with a stalled servo.
+- **Hold-up on V_LOGIC:** D_a keeps V_LOGIC from following V_RAW down, so a capacitor there
+  (about 100-220 uF) carries the logic through a short stall sag at a 5 V input; a long sag
+  below about 4.3 V still resets it.
+- **V_RAW sense:** a divider into an ADC1 pin (GPIO1-6, avoiding the strapping GPIO2/3), for
+  supply monitoring and a low-voltage warning.
 
-- **Port power switch.** The 2.54 mm shunts (JP1/JP2) are rated about 3 A. Replace them with one of:
-  - a high-current jumper or link rated 10 A or more;
-  - a high-side switch rated 10 A or more at 24 V, with a GPIO enable. This also gives software on/off per port, but costs more.
-- **Overcurrent protection.** Replace F2/F3 (5 A) with about 10 A slow-blow fuses, or use one input fuse sized for both ports (cheaper; see BOM cost). The fuse has to tolerate stall peaks of tens of milliseconds above 10 A.
-- **Connectors.** JST EH (J4, J5) and 2.54 mm headers (J3) are rated about 3 A per pin, so 10 A can't go through one EH power pin. Options:
-  - a separate high-current power connector per bus (XT30 or a screw terminal), keeping EH and the 2.54 mm header for data and small arms;
-  - several connectors in parallel, each still limited to 3 A.
-- **Copper.** 10 A needs about 4–5 mm of 1 oz outer copper, or pours on two layers stitched with vias. On a 4-layer board, an inner plane can carry it.
-- **Input path.** F1, Q1 and the input connector carry the TTL and RS-485 ports only; CAN no longer adds to it. Size them for the realistic total, not 10 + 10 A. J1 (barrel jack) stays limited to 8 A and 24 V, which now matches the input range.
+### Ports at 3 A
+
+- **Connectors:** JST EH (J4, J5) and the 2.54 mm header (J3) carry about 3 A per pin, so the
+  v2 connectors stay. At 5 A each bus would need a second power pin or connector.
+- **Input connector:** the barrel jack (8 A, 24 V) is enough.
+- **Copper:** normal 1 oz traces; no inner power plane needed for the ports.
+- **No port switches:** both motor ports are live whenever the board has power. Firmware still
+  drives one bus at a time.
 
 ## CAN connector: 3-pin screw terminal
 
 - **Pins:** CAN-H, CAN-L and GND, labeled `H L G` on the silkscreen.
   - **GND is required:** the transceivers on both ends need their grounds within the bus's common-mode range (about −2 to +7 V).
   - **No power pin:** the arm runs from its own supply.
-- **Part:** a 3.5 mm pitch terminal block, which fits about 26–16 AWG. Ferrules on the wires make the clamp more reliable. A pluggable block (3.5 or 3.81 mm header plus plug) costs a little more, but lets the arm be unplugged without a screwdriver. Use it if the arm is connected and disconnected often.
+- **Part:** a 3.5 mm pitch terminal block, which fits about 26–16 AWG. A pluggable block (3.5 or 3.81 mm header plus plug) costs a little more, but lets the arm be unplugged without a screwdriver.
 - **Drop the JP6/JP7 H/L swap jumpers.** With a screw terminal the user swaps the two wires instead. This also removes the jumpers' stubs from the differential pair, which matters at FD data rates.
-- **Arms whose cable carries power and CAN together.** DaMiao motors, PiPER and OpenArm use XT30(2+2) cables. Use a Y-cable, or break out the CAN pair and GND from the arm's cable: the supply goes to the arm, and H, L and GND go to Cereb. Document the wiring in the guide.
+- **Arms whose cable carries power and CAN together.** DaMiao motors, PiPER and OpenArm use XT30(2+2) cables. Use a Y-cable, or break out the CAN pair and GND: the supply goes to the arm, and H, L and GND go to Cereb. Document the wiring in the guide.
+- **One CAN port only** (decided 2026-11-10): no second transceiver.
 
 ## CAN FD: PCB changes from v2
 
-A CAN FD transceiver also runs classic CAN. The transceiver only converts TXD/RXD to CANH/CANL, and the controller picks the frame format. One FD-rated part therefore serves both:
+A CAN FD transceiver also runs classic CAN. The transceiver only converts TXD/RXD to CANH/CANL, and the controller picks the frame format:
 
 | Mode | Arbitration phase | Data phase |
 |---|---|---|
@@ -107,102 +166,91 @@ A CAN FD transceiver also runs classic CAN. The transceiver only converts TXD/RX
 
 ### 3.3 V transceivers on 5 V arms
 
-A 3.3 V transceiver works with arms whose motors use 5 V transceivers. CAN is differential, and ISO 11898-2 defines the bus levels, not the transceiver's supply:
-- **Dominant:** at least 1.5 V between H and L.
-- **Recessive:** about 0 V between them.
-- **Receivers:** accept a common-mode voltage from about −2 to +7 V.
-
-3.3 V transceivers that meet ISO 11898-2 drive the same levels, and mixed 3.3 V and 5 V buses are common. v2's SN65HVD230 is already a 3.3 V part, so the v2 CAN tests with real arms check this before v3.
+A 3.3 V transceiver works with arms whose motors use 5 V transceivers: ISO 11898-2 defines the bus levels (dominant at least 1.5 V between H and L, receivers accept −2 to +7 V common mode), not the transceiver's supply. Confirmed on v2: its 3.3 V SN65HVD230 drives a real PiPER, wired and wireless (2026-10-30).
 
 Changes:
 
-1. **Replace U3 (SN65HVD230, 1 Mbit/s max)** with a 3.3 V CAN FD transceiver: TI **TCAN3414DR**, on JLC as [C22396693](https://jlcpcb.com/partdetail/TCAN3414DR/C22396693), an extended part.
-   - Supply: 3.0–3.6 V, from the single 3.3 V rail.
+1. **Replace U3 (SN65HVD230, 1 Mbit/s max)** with TI **TCAN3414DR**, on JLC as [C22396693](https://jlcpcb.com/partdetail/TCAN3414DR/C22396693), an extended part.
+   - Supply: 3.0–3.6 V, from +3V3.
    - Rate: 8 Mbit/s maximum, with EMC certified up to 5 Mbit/s.
    - Bus fault protection: ±58 V, enough for 48 V arms.
-   - Its logic I/O is 3.3 V, the same as the C5's, so it needs no VIO pin.
-   - Put its standby and shutdown pins on GPIOs with pulls, so the transceiver stays off the bus until firmware is ready.
+   - Logic I/O is 3.3 V, so it needs no VIO pin.
+   - Standby and shutdown pins on GPIOs with pulls, so the transceiver stays off the bus until firmware is ready.
    - The automotive TCAN3404-Q1 is a pin-compatible fallback.
-2. **Replace D6 (NUP2105L)** with a low-capacitance CAN FD ESD diode. Nexperia PESD2CANFD24V-TR ([C552486](https://www.lcsc.com/product-image/C552486.html)) is out of stock on LCSC. Second sources in stock are JSMSEMI PESD2CANFD24V-TR-JSM ([C53113885](https://www.lcsc.com/product-image/C53113885.html)) and TECH PUBLIC PESD2CANFD24LT-QR ([C53340823](https://www.lcsc.com/product-image/C53340823.html)); check their capacitance matches. Line capacitance and its mismatch between H and L matter more at 5 Mbit/s.
-3. **Termination:**
-   - keep the 120 Ω + solder-jumper option;
-   - consider split termination (2 × 60 Ω plus 4.7 nF to GND) for better EMC at FD data rates.
-4. **CANH/CANL routing:** run them as a 120 Ω differential pair, kept short from the transceiver to the terminal, with no stubs longer than a few mm.
-5. **Optional second CAN port.** The C5 has two TWAI controllers. A second transceiver and terminal block would let one node run two buses, for example one per arm in a bimanual setup, or legs split across buses. That doubles the motor count per node; since the arms bring their own power, it adds no power copper.
-6. **Firmware:**
-   - enable transmitter delay compensation (TDC) for the FD data phase;
-   - make classic CAN or FD selectable per bus;
-   - default to classic 1 Mbit/s so CyberGear, RobStride, AgileX PiPER and CubeMars keep working.
+2. **Replace D6 (NUP2105L)** with a low-capacitance CAN FD ESD diode. Nexperia PESD2CANFD24V-TR ([C552486](https://www.lcsc.com/product-image/C552486.html)) is out of stock on LCSC. Second sources: JSMSEMI PESD2CANFD24V-TR-JSM ([C53113885](https://www.lcsc.com/product-image/C53113885.html)) and TECH PUBLIC PESD2CANFD24LT-QR ([C53340823](https://www.lcsc.com/product-image/C53340823.html)); check their capacitance.
+3. **Termination:** keep the 120 Ω + solder-jumper option; consider split termination (2 × 60 Ω plus 4.7 nF to GND) for EMC at FD data rates.
+4. **CANH/CANL routing:** a 120 Ω differential pair, short from the transceiver to the terminal, no stubs longer than a few mm.
+5. **Firmware:** TDC for the FD data phase; classic or FD selectable; default classic 1 Mbit/s so CyberGear, RobStride, AgileX PiPER and CubeMars keep working. CAN FD to the PC needs a host link other than slcan (decided with the firmware).
 
 ## Interface LEDs
 
-- **Parts:** three 0603 LEDs, labeled `TTL`, `485` and `CAN` on the silkscreen, each on its own non-strapping GPIO through a resistor. These are JLC basic parts.
-- **Patterns:**
-  - steady: the selected motor bus;
-  - blinking: Configuration Mode;
-  - flicker: bus traffic.
-- **Run-mode feedback:** the LEDs also fill the gap noted in [docs/roadmap.md](../../docs/roadmap.md), that the BOOT-button run-mode choice has no LED to show it.
+- **Parts:** three 0603 LEDs, labeled `TTL`, `485` and `CAN`, each on its own non-strapping GPIO
+  through a resistor (JLC basic parts), plus the status LED.
+- **Patterns:** steady: the selected motor bus; blinking: Configuration Mode; flicker: bus traffic.
+- **Run-mode feedback:** they also show the BOOT-button run-mode choice, which has no LED today
+  ([docs/roadmap.md](../../docs/roadmap.md)).
 - **Why not one RGB LED:** WS2812-type parts mostly need more than 3.3 V.
-
-## Board size
-
-Where the space comes from, compared with v2:
-- the XIAO, replaced by the MINI-1 soldered directly to the board;
-- the CAN power path: the XT30, F4 and the V_CAN copper;
-- one regulator instead of two, with no 5 V rail;
-- 36–40 V parts instead of 100 V parts, so a smaller TVS and inductor;
-- the JP6/JP7 swap jumpers;
-- 0402 passives where current allows.
-
-What still sets the size:
-- the two 10 A ports' copper and power connectors;
-- the antenna keep-out at one board edge.
-
-A 4-layer board is cheap at JLC. It lets inner layers carry the 10 A and ground, which helps the board shrink.
-
-## BOM cost
-
-- **JLC basic parts.** JLC charges a loading fee for each unique extended part in an order, and the fee often costs more than the part. Count the unique extended parts and use basic parts for passives, LEDs, diodes and common FETs. The C5 module, the regulator and the CAN FD transceiver are likely to stay extended.
-- **One input fuse** for the whole board instead of a fuse on each port. 10 A eFuses are expensive; keep them only if software on/off per port is wanted.
-- **Savings from the decisions above:**
-  - the XIAO (about $5), replaced by the module plus USB-C and ESD parts;
-  - the 5 V regulator;
-  - the CAN power parts;
-  - 100 V parts, replaced by 36–40 V parts;
-  - the swap jumpers;
-  - the XT30 on the CAN port, replaced by a terminal block.
-- **Module:** use the MINI-1-N4 unless the firmware needs PSRAM.
-
-## Starting the design
-
-1. Copy `../carrier-v2/Cereb_v2_Carrier/` and `../carrier-v2/tools/` here, then rename the project files to `Cereb_v3_Carrier.*`. Update the `Cereb_v2_Carrier` names in the scripts to match.
-2. Add the ESP32-C5-MINI-1 symbol and footprint and the CAN FD transceiver to `../lib/`. Keep the XIAO parts, since v2 uses them.
-3. Write `spec.md` covering only what changes from [v2's spec](../carrier-v2/spec.md).
 
 ## What the board must now provide
 
-The XIAO module supplied these itself. v3 has to include them on the board:
+The XIAO supplied these itself:
+- **USB-C** on IO13 (D-) and IO14 (D+) for flashing and USB CDC, with ESD protection and the CC
+  pull-downs (5.1 kOhm).
+- **EN/reset:** RC on EN (10 kOhm, 1 uF), plus a RESET button.
+- **BOOT button on GPIO28,** pulling it low through 10 kOhm or less (internal pull-up about 45
+  kOhm). Keep GPIO27 high at reset: GPIO27 = 0 with GPIO28 = 0 is an invalid strapping state.
+  The firmware already reads GPIO28 as its button on the C5; the PAIR button can be that BOOT
+  button.
+- **+3V3 decoupling** at the module per its datasheet.
 
-- **3.3 V regulator** from V_RAW, at least 1 A, for the module, the 74AHC126, the SP3485, the CAN transceiver and the LEDs. Size it for the C5's Wi-Fi transmit peaks (see Input stage).
-- **USB-C** wired to IO13 (D−) and IO14 (D+) for flashing and USB CDC, with ESD protection and the CC pull-downs.
-- **EN/reset circuit**: RC on EN, plus an optional RESET button.
-- **BOOT button on GPIO28**, with a 10 kΩ or stronger pull-down when pressed (the internal pull-up is about 45 kΩ). Keep GPIO27 high at reset: GPIO27 = 0 with GPIO28 = 0 is an invalid strapping state. The firmware uses BOOT for run-mode selection, so move that from GPIO9 to GPIO28.
-- **V_RAW sense divider** on an ADC pin, for battery and supply monitoring.
+## GPIO choice
+
+- Pick GPIOs directly (22 on the module).
+- C5 strapping pins: GPIO2 (MTMS), GPIO3 (MTDI), GPIO7, GPIO25, GPIO26, GPIO27 and GPIO28
+  ([ESP32-C5 datasheet](https://documentation.espressif.com/esp32-c5_datasheet_en.html)
+  v1.5, Table 3-1: "GPIO26, GPIO27, and GPIO28 control the boot mode"; the ESP-IDF GPIO page
+  that leaves GPIO26 out is wrong). First kept off the buses and LEDs; by 2026-11-15 all are in
+  use, each only where its reset level is harmless (spec section 3.1): GPIO2/3 RS-485 DI/RO
+  (input, and an output that is off at reset), GPIO7 RS485_RE_N, GPIO25/26 user LEDs, GPIO27
+  STATUS LED, GPIO28 BOOT button.
+- Keep USB IO13/IO14 and the flash pins free (and GPIO15 on an N8R2).
+- The V_RAW sense on ADC1 (GPIO1, 4, 5 or 6).
+
+## Open items
+
+The parts and the GPIO map are in [spec.md](spec.md) (draft, 2026-11-10); its §10 lists what is
+still open (bulk capacitor part numbers, module sourcing, a CAN FD check at 5 Mbit/s, the antenna
+keep-out dimensions, board size).
+
+## BOM cost
+
+- **JLC Extended parts** each add a loading fee (about $3 per order); count them. Basic parts:
+  passives, LEDs, the zener, SS34. Extended so far: AP64200, the P-FET, TCAN3414, the CAN ESD
+  diode, the fuse, USB-C, the USB ESD part. The module is consigned.
+- **Savings from v2:** the XIAO (about $6.90, for a $4 module plus about $1-2 of parts), the
+  5 V rail, the CAN power path (XT30, F4, V_CAN copper), the swap jumpers, 100 V
+  parts replaced by 40 V parts, JP1/JP2 and F2/F3 replaced by one fuse.
+
+## Starting the design
+
+1. Copy `../carrier-v2/Cereb_v2_Carrier/` and `../carrier-v2/tools/` here and rename the project files to `Cereb_v3_Carrier.*`; update the `Cereb_v2_Carrier` names in the scripts.
+2. Add the ESP32-C5-MINI-1 (footprint from Figure 11-1, keep-out included), TCAN3414,
+   AP64200, the CAN ESD diode, USB-C and the screw terminal to `../lib/`. Keep the XIAO parts,
+   since v2 uses them.
+3. `spec.md`: started (draft).
 
 ## Watch items
 
-- **GPIO choice.**
-  - Pick GPIOs directly; XIAO D-pin names no longer apply.
-  - Keep the C5 strapping pins off the motor buses and LEDs: GPIO2 (MTMS), GPIO3 (MTDI), GPIO7, GPIO25, GPIO26, GPIO27 and GPIO28. This list is from the [ESP32-C5 datasheet](https://documentation.espressif.com/esp32-c5_datasheet_en.html) v1.5, Table 3-1, which says "GPIO26, GPIO27, and GPIO28 control the boot mode". The ESP-IDF GPIO page that leaves GPIO26 out is wrong.
-  - Also keep USB IO13/IO14 and the flash and PSRAM pins free.
-- **CAN FD data-phase limit.** Neither ESP-IDF nor the [C5 TRM](https://documentation.espressif.com/esp32-c5_technical_reference_manual_en.pdf) (v1.1, ch. 38) states a maximum. The TRM recommends the 80 MHz PLL clock for data rates above 5 Mbit/s, which implies about 16 Mbit/s in theory. In practice the transceiver (TCAN3414: 5 Mbit/s certified, 8 Mbit/s maximum) sets the limit. Confirm 5 Mbit/s on a dev kit before layout.
-- **ESP-NOW on 5 GHz.** Cereb's wireless link is ESP-NOW. The [ESP-IDF ESP-NOW page for the C5](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c5/api-reference/network/esp_now.html) lists 5 GHz peer channels 36–177, and peers must share one channel. Prefer the non-DFS channels 36–48. Still to test on a dev kit: latency and range against 2.4 GHz, and how firmware selects the band (`esp_wifi_set_band_mode()`).
-- **Antenna keep-out.** Put the module's antenna at a board edge, with no copper on any layer under or around it, per Espressif's MINI-1 datasheet. The PCB antenna has to work at both 2.4 and 5 GHz, so follow the keep-out exactly. Consider the MINI-1U with an external antenna if the board sits inside a metal arm base. Add this rule to [`../placement.md`](../placement.md).
-- **Availability.**
-  - The ESP32-C5-MINI-1-N4 is on JLCPCB as [C50346179](https://jlcpcb.com/partdetail/52960006-ESP32_C5_MINI_1N4/C50346179): an Extended part, Standard assembly only. Stock and price weren't shown on the page, so check them in the JLCPCB parts search before ordering.
-  - The larger ESP32-C5-WROOM-1 is [C42441836](https://www.lcsc.com/product-detail/C42441836.html), with a -N16R8 variant [C53054799](https://www.lcsc.com/product-detail/C53054799.html), if the MINI-1 runs short.
-  - Check JLC stock for the TCAN3414DR and the chosen regulator before layout.
-- **Firmware.**
-  - Add `firmware/include/boards/cereb_carrier_v3.h` and an `[env:cereb-carrier-v3]` build env.
-  - The C5 needs ESP-IDF 5.5 or later, so check the PlatformIO platform version.
-  - Add the LED patterns and the V_RAW low-voltage warning.
+- **Antenna keep-out.** The module's antenna at a board edge, no copper on any layer under or
+  around it (ESP32-C5 Hardware Design Guidelines, "General Principles of PCB Layout for
+  Modules"); it has to work at 2.4 and 5 GHz. Add this rule to [`../placement.md`](../placement.md).
+- **Chip revision v1.2:** the XIAOs tested so far may be an earlier revision; confirm that the
+  pinned Arduino-ESP32 3.3 / ESP-IDF 5.5 supports v1.2 before ordering.
+- **CAN FD data-phase limit.** Neither ESP-IDF nor the [C5 TRM](https://documentation.espressif.com/esp32-c5_technical_reference_manual_en.pdf) (v1.1, ch. 38) states a maximum; the transceiver (5 Mbit/s certified) sets it in practice. Confirm 5 Mbit/s on a C5 (a XIAO C5 on v2 will do) before layout.
+- **ESP-NOW on 5 GHz.** The [ESP-IDF ESP-NOW page for the C5](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c5/api-reference/network/esp_now.html) lists 5 GHz peer channels 36–177; prefer the non-DFS channels 36–48. Still to test: latency and range against 2.4 GHz.
+- **v2's C5 build (found 2026-11-10):** the XIAO ESP32-C5's power mux drops to its (empty)
+  battery input when its 5V pin falls below 4.33 V (XIAO schematic Rev V1.1). On the v2
+  carrier that pin sits at about 4.4 V after D1 (SS34), so a sag resets the board. Measure it
+  on a v2 C5 carrier under Wi-Fi load.
+- **Stock:** check JLC stock for the TCAN3414DR, the AP64200 and the CAN ESD diode before ordering.
+- **Firmware:** `firmware/include/boards/cereb_carrier_v3.h` and an `[env:cereb-carrier-v3]` build env; the LED patterns and the V_RAW low-voltage warning.

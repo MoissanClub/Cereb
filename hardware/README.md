@@ -7,7 +7,7 @@ Carrier v1 had no KiCad project: it was a breadboard or perfboard prototype, han
 | Board | MCU | Status | Firmware env |
 |---|---|---|---|
 | [`carrier-v2/`](carrier-v2/README.md) | Seeed XIAO ESP32-C3 (module, hand-soldered) | Rev B, fab files pass DRC | `cereb-carrier-v2-c3`; with a XIAO ESP32-C5, `cereb-carrier-v2-c5` |
-| [`carrier-v3/`](carrier-v3/README.md) | Espressif ESP32-C5-MINI-1 (on-board), CAN FD, 4.5–24 V input | Planned | not yet added |
+| [`carrier-v3/`](carrier-v3/README.md) | Espressif ESP32-C5-MINI-1 (on-board), CAN FD, 4.5–24 V input, 3 A ports | Planned | not yet added |
 
 ## License
 

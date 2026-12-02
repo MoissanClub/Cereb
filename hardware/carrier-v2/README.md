@@ -79,7 +79,7 @@ The script:
 | Script | Purpose |
 |---|---|
 | `design.py` | Netlist definition: parts, pins → nets, footprints, LCSC codes |
-| `gen_sch.py`, `kilib.py`, `mklib.py` | Generate the schematic and the project symbol library |
+| `gen_sch.py`, `kilib.py` | Generate the schematic (the symbol library: `../../lib/gen_symbols.py`) |
 | `gen_pcb.py`, `fpsizes.py` | Initial net-aware block placement (**overwrites the layout**) |
 | `replace_blocks.py` | Re-place selected blocks on an existing board, keeping everything else locked |
 | `route.py`, `run_route.sh` | Freerouting autoroute flow (In1 kept as a solid GND plane) |
