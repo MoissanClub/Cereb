@@ -36,3 +36,12 @@ path = "hardware/lib/Cereb.pretty/XIAO-ESP32-C3-DIP-SMD.kicad_mod"
 precedence = "override"
 SPDX-FileCopyrightText = ["Seeed Studio", "2026 jrklab"]
 SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# Espressif's ESP32-C5-MINI-1 symbol and footprint, from espressif/kicad-libraries (CC BY-SA 4.0
+# with the KiCad library exception).
+[[annotations]]
+path = ["hardware/lib/Espressif.kicad_sym", "hardware/lib/Espressif.pretty/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "Espressif Systems (Shanghai) Co., Ltd."
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+

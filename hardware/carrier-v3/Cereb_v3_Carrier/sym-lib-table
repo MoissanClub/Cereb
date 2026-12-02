@@ -1,0 +1,5 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "Cereb")(type "KiCad")(uri "${KIPRJMOD}/../../lib/Cereb.kicad_sym")(options "")(descr "Cereb project symbols"))
+  (lib (name "Espressif")(type "KiCad")(uri "${KIPRJMOD}/../../lib/Espressif.kicad_sym")(options "")(descr "Espressif ESP32-C5-MINI-1 (espressif/kicad-libraries)"))
+)

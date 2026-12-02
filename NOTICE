@@ -12,6 +12,10 @@ Third-party material in this repository:
 - hardware/lib/Cereb.pretty/XIAO-ESP32-C3-DIP-SMD.kicad_mod: adapted from Seeed Studio's OPL
   KiCad library. Creative Commons Attribution-ShareAlike 4.0; this file stays under that
   license. https://github.com/Seeed-Studio/OPL_Kicad_Library
+- hardware/lib/Espressif.kicad_sym and hardware/lib/Espressif.pretty/: the ESP32-C5-MINI-1
+  symbol and footprint, copied from Espressif's KiCad library. Creative Commons
+  Attribution-ShareAlike 4.0 with the KiCad library exception for designs that use them.
+  https://github.com/espressif/kicad-libraries
 - The boards also use KiCad's standard footprints and 3D models (CC BY-SA 4.0 with an
   exception for designs that use them), which are not copied into this repository.
 
