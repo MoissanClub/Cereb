@@ -42,8 +42,8 @@ step "native unit tests" firmware/test/run_native.sh
 step "docs/protocol.md vs config.h" python3 tools/check_protocol_doc.py
 step_if "$LEROBOT_PY" "lerobot, scservo_sdk" "reference: paired-mode arm code vs lerobot" "$LEROBOT_PY" host/tests/reference/compare_paired.py
 step_if "$DXL_PY" dynamixel_sdk "reference: Dynamixel packets vs dynamixel_sdk" "$DXL_PY" host/tests/reference/compare_dxl_packets.py
-# The crawl gait vs the script it was ported from, which isn't in this repository: skipped where
-# it isn't checked out (CI too, even with CHECK_STRICT).
+# The crawl gait vs the script it was ported from (leap_hand_walk.py, in the LEAP_Hand_API fork's
+# leaphand_bringup branch, not in this repository): skipped where it isn't checked out (CI too).
 if [[ -f $LEAP_WALK_DIR/leap_hand_walk.py ]]; then
   step_if "$LEAP_PY" "numpy, dynamixel_sdk" "reference: LEAP Hand crawl vs leap_hand_walk.py" "$LEAP_PY" host/tests/reference/compare_leap_crawl.py --leap-api "$LEAP_WALK_DIR"
 else

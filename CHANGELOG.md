@@ -17,7 +17,7 @@ boards on different protocol versions don't talk to each other.
   `action ...` on USB serial. Quickstart: docs/quickstart/leap-crawl.md.
   - **The crawl is back.** 0.8.0 removed it with controller mode, saying it was a port of
     LEAP_Hand_API code under CC BY-NC 4.0. That was wrong: `leap_hand_walk.py` was written for
-    this project and only kept in a LEAP_Hand_API checkout. The gait now clips to its own range
+    this project and only kept in a LEAP_Hand_API checkout; it's now marked Apache-2.0 there. The gait now clips to its own range
     instead of a table from LEAP_Hand_API, and cites the LEAP Hand's recommended motor settings.
   - Controller mode itself stays gone: no new node mode or saved setting, nothing runs at boot.
   - The card lists only the actions for the robot picked on Setup.
