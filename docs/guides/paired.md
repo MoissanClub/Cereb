@@ -13,7 +13,7 @@ it from there at boot. No calibration file goes on the node.
 
 **2. Configure the boards** (Configuration AP Mode dashboard):
 
-| Board | Role | Mode / Hub mode | Arm role | Arm type | Baud rate |
+| Board | Role | Mode / Hub mode | Arm role | Robot | Baud rate |
 |---|---|---|---|---|---|
 | Node on the leader arm | Node | Paired | Leader | SO-101 arm | 1,000,000 |
 | Node on the follower arm | Node | Paired | Follower | SO-101 arm | 1,000,000 |

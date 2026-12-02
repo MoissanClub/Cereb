@@ -29,7 +29,7 @@ flowchart LR
 
 3. **Set up the leader's node.** On your phone, join the WiFi network `Cereb-XXXX` (no
    password) and open http://192.168.4.1. Choose **Node**, **Paired**, Arm role **Leader**,
-   Arm type **SO-101 arm**, Baud rate **1,000,000**. Tap **Save & reboot**.
+   Robot **SO-101 arm**, Baud rate **1,000,000**. Tap **Save & reboot**.
 
    <img src="../images/dashboard-setup-node-paired.png" width="200" alt="Setup tab: Node, Paired, Leader">
 

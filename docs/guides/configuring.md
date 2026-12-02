@@ -37,7 +37,7 @@ The page works on a phone or a desktop browser and follows the device's light or
 The header names the board (Node or Hub, the last four hex digits of its MAC); its dot turns grey
 when the board stops answering. Three tabs:
 
-- **Setup:** role and mode, then only the fields that mode uses: arm role, arm type, motor bus,
+- **Setup:** role and mode, then only the fields that mode uses: arm role, robot, motor bus,
   baud rate or CAN bit rate. **Radio** (group, WiFi band, channel) is folded; its line shows the
   current values. **Save & reboot** appears once something changed; with no changes it reads
   **Reboot**, which restarts into Run Mode as saved. A board never saved shows **Save & reboot**
@@ -50,11 +50,11 @@ when the board stops answering. Three tabs:
 
 Which settings each node mode uses:
 
-| Mode | Arm type | Role | Group | Baud |
+| Mode | Robot | Role | Group | Baud |
 |---|---|---|---|---|
-| paired | yes ([SO-101](https://github.com/TheRobotStudio/SO-ARM100)) | yes: Auto, Leader or Follower | yes | yes |
-| wireless | a label in the node list, and picks the [Actions](#actions-the-leap-hand-crawl) | only names the PC link (`leader-XXXX`) | yes | yes |
-| wired | picks the [Actions](#actions-the-leap-hand-crawl) | no | no (no radio) | yes |
+| paired | yes: [SO-101](https://github.com/TheRobotStudio/SO-ARM100), or Mock for testing; picking it sets the bus and baud rate | yes: Auto, Leader or Follower | yes | yes |
+| wireless | optional: a label in the node list, and picks the [Actions](#actions-the-leap-hand-crawl); **Other** for any robot | only names the PC link (`leader-XXXX`) | yes | yes |
+| wired | optional: picks the [Actions](#actions-the-leap-hand-crawl); **Other** for any robot | no | no (no radio) | yes |
 
 - **Role (paired):** Auto negotiates between two nodes; pin Leader and Follower for more than
   two nodes (for example two pairs side by side, with [groups](#groups-several-sets-of-boards-side-by-side)).
@@ -147,7 +147,7 @@ in Configuration Mode does the same on the saved bus and prints the result.
 For each servo it reports the protocol, baud rate, ID, model number (and its name when known,
 e.g. `STS3215` = 777, `XC330-M288` = 1240) and present input voltage. When the bus looks like
 one of the supported robots -- 6 Feetech servos at IDs 1-6 (SO-101) or 16 Dynamixels (LEAP
-Hand), all at one baud rate -- it suggests that arm type and baud rate; **Use these settings**
+Hand), all at one baud rate -- it suggests that robot and baud rate; **Use these settings**
 fills them in, and **Save & reboot** keeps them. It cannot tell a leader arm from a follower, or
 check calibration.
 
@@ -188,9 +188,9 @@ or `{"ok":false,"error":"..."}`.
 **Actions** (Tools tab, nodes on TTL or RS-485) are built-in programs that move the node's
 robot. Steps for people: [quickstart](../quickstart/leap-crawl.md).
 
-- **Each action is for one Arm type:** the card lists only those for the **Arm type** picked on
+- **Each action is for one robot:** the card lists only those for the **Robot** picked on
   Setup (no need to save it first), and the board refuses a start for another one. With
-  **SO-101 arm** picked it says there are none yet.
+  **SO-101 arm** or **Other** picked it says there are none yet.
 
 - **The actions:** the LEAP Hand crawl, in two gaits. Index, Middle and Ring are the legs, the
   thumb a kickstand.
@@ -225,7 +225,7 @@ robot. Steps for people: [quickstart](../quickstart/leap-crawl.md).
 `{"ok":true,"actions":[{"id":"LEAP_CRAWL","arm":"LEAP_HAND","robot":"LEAP Hand","name":"Crawl, legs together"},...],"state":"crawl","action":"LEAP_CRAWL","elapsed_s":12,"duration_s":30}`
 (states: `idle`, `ramp`, `crawl`, `stand`, `holding`, `error` with `error`). Each request also
 counts as the page still being there. `{"start":"LEAP_CRAWL","arm":"LEAP_HAND"}` or
-`"LEAP_CRAWL_WAVE"` (`arm` is the page's Arm type; another one is refused),
+`"LEAP_CRAWL_WAVE"` (`arm` is the page's Robot, a `device_type` name; another one is refused),
 `{"stop":true}`, `{"relax":true}` and `{"check":true}` (adds `"motors":[{"id":0,"ok":true,"deg":12,"torque":false},...]`)
 do the rest; `"motor_bus":"RS485"` runs it on RS-485.
 
@@ -334,8 +334,8 @@ boot, so a press right after the reboot doesn't send it back into Configuration 
 The button is read from about 1 s after the board restarts into Configuration Mode; the
 dashboard's WiFi comes up about 3 s later (it scans 2.4 GHz for a quiet channel first), and shows
 the selection made so far.
-Only the mode changes; arm type, baud rate, role and group stay as saved on
-the dashboard. A board never configured refuses to save ("set the arm type on the dashboard
+Only the mode changes; robot, baud rate, role and group stay as saved on
+the dashboard. A board never configured refuses to save ("set the robot on the dashboard
 first"). Each step is printed on USB serial, and the dashboard shows the selection and follows it
 in its Mode list. Nothing happens until BOOT is released, so the board never restarts with BOOT
 held (which would enter the ESP32's download mode). Saving paired mode on a follower makes it
@@ -410,7 +410,10 @@ curl -X POST -H "Content-Type: application/json" http://192.168.4.1/api/settings
 ```
 
 - `device_role`: `NODE` or `HUB`.
-- `device_type` (Node): `MOCK` (no motors), `SO101_ARM` or `LEAP_HAND`.
+- `device_type` (Node, the dashboard's Robot): `SO101_ARM`, `LEAP_HAND`, `OTHER` (any other
+  robot; not with `PAIRED`) or `MOCK` (no motors, paired testing). Left out: `MOCK` with
+  `PAIRED`, `OTHER` otherwise. A board saved as `MOCK` in wired or wireless mode reads back as
+  `OTHER`.
 - `node_mode` (Node): `PAIRED`, `WIRELESS` or `WIRED`. A board saved in the removed `CONTROLLER`
   mode starts as `PAIRED`; its crawl is now an [action](#actions-the-leap-hand-crawl).
 - `role_pinned` (Node, paired): `AUTO`, `LEADER` or `FOLLOWER`.

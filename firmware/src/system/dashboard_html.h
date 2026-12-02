@@ -88,9 +88,10 @@ canvas{display:block;width:100%;height:96px;margin-top:12px}
 <div class="seg" id="role" data-opts="AUTO:Auto|LEADER:Leader|FOLLOWER:Follower"></div>
 <div class="hint" id="rolenote"></div></div>
 
-<div id="typefields"><label class="f" for="devtype">Arm type</label>
-<select id="devtype"><option value="SO101_ARM">SO-101 arm</option><option value="LEAP_HAND">LEAP Hand</option>
-<option value="MOCK">Mock (bring-up)</option></select></div>
+<div id="typefields"><label class="f" for="devtype">Robot</label>
+<select id="devtype"><option value="OTHER">Other (any servos)</option><option value="SO101_ARM">SO-101 arm</option>
+<option value="LEAP_HAND">LEAP Hand</option><option value="MOCK">Mock (no motors, for testing)</option></select>
+<div class="hint" id="typehint"></div></div>
 
 
 <div id="busfields"><label class="f" for="motorbus">Motor bus</label>
@@ -171,7 +172,7 @@ moves it. If this page stops for 1.5 s, the servo stops and holds where it is.</
 <div class="out" id="srvmsg"></div></div>
 
 <div class="card hide" id="actcard"><h2>Actions</h2>
-<div class="hint">Built-in programs for the Arm type picked on Setup. They move it: clear the space around it first.
+<div class="hint">Built-in programs for the Robot picked on Setup. They move it: clear the space around it first.
 If this page stops for 1.5 s, the run stops: the hand stands and holds.</div>
 <label class="f" for="actsel">Action</label><select id="actsel"></select>
 <div class="hint" id="actnone"></div>
@@ -249,10 +250,16 @@ const HUBHINT={BRIDGE:'Connects wireless nodes to the PC.',MONITOR:'Listens to a
 DONGLE:'The PC\'s WiFi: joins a network (2.4 or 5 GHz on a C5).',
 HOTSPOT:'Runs a WiFi network for other devices, routed to the PC.'};
 
-function changed(id){
-if(id==='devtype'){const t=V('devtype');
+function changed(id){const paired=V('nodemode')==='PAIRED';
+// Paired drives the robot itself: picking one sets its bus and baud rate. Wired and wireless
+// relay any servos, so there the robot is only a name and the Baud rate field stays as it is.
+if(id==='devtype'&&paired){const t=V('devtype');
 if(t==='SO101_ARM'||t==='LEAP_HAND')setV('motorbus','TTL');
 if(t==='SO101_ARM')setV('baudrate','1000000');else if(t==='LEAP_HAND')setV('baudrate','4000000');}
+// Mock is for paired mode only; paired runs only known arms (the SO-101 so far).
+if(id==='nodemode'){const t=V('devtype');
+if(!paired&&t==='MOCK')setV('devtype','OTHER');
+if(paired&&t==='OTHER'){setV('devtype','SO101_ARM');setV('motorbus','TTL');setV('baudrate','1000000');}}
 if(id==='band')fillChannels();
 refresh();}
 
@@ -268,6 +275,9 @@ $('rolehint').textContent=hub?'Plugged into the PC.':'On an arm or hand.';
 show('nodefields',!hub);show('hubfields',hub);
 $('modehint').textContent=MODEHINT[m]||'';$('hubhint').textContent=HUBHINT[V('hubmode')]||'';
 show('typefields',!can);
+for(const o of $('devtype').options){const off=(o.value==='MOCK'&&m!=='PAIRED')||(o.value==='OTHER'&&m==='PAIRED');o.hidden=off;o.disabled=off;}
+$('typehint').textContent=m==='PAIRED'?'Paired supports the SO-101 arm so far.'
+:'Any robot on this bus works. Picking one names it in the node list and offers its Actions (Tools).';
 show('rolefields',m==='PAIRED'||(m==='WIRELESS'&&!can));
 $('rolenote').textContent=m==='WIRELESS'?'Only names the PC link (/tmp/cereb/leader-XXXX).':'';
 show('canfields',can);show('baudfields',!can);
@@ -393,7 +403,7 @@ f.forEach((s,i)=>{h+='<tr><td>'+s.id+'</td><td>'+s.protocol+'</td><td>'+baudShor
 +')">Test</button></td></tr>';});h+='</table>';}
 if(SCAN.suggested)h+='<div class="row">Looks like '+SCAN.suggested.device_type+' at '+SCAN.suggested.baud_rate
 +' baud.</div><div class="row"><button class="btn" onclick="useScan()">Use these settings</button></div>';
-else if(f.length)h+='<div class="hint">Not a known layout; set the arm type and baud rate yourself.</div>';
+else if(f.length)h+='<div class="hint">Not a known layout; set the robot and baud rate yourself.</div>';
 out.innerHTML=h;}
 // Test a servo (web_gateway.cpp /api/servo, motor/servo_tool.h): one request about every 150 ms
 // carries what changed (torque, goal, limits) and brings back the readings.
@@ -468,7 +478,7 @@ function actFill(){if(!ACTLIST||!ACTLIST.length)return;const t=V('devtype'),sel=
 const mine=ACTLIST.filter(a=>a.arm===t),o=$('devtype').selectedOptions[0];
 sel.innerHTML=mine.map(a=>'<option value="'+a.id+'">'+a.name+'</option>').join('');
 if(mine.some(a=>a.id===cur))sel.value=cur;
-$('actnone').textContent=mine.length?'':'No actions for '+(o?o.text:t)+'. Set Arm type on Setup (no need to save).';
+$('actnone').textContent=mine.length?'':'No actions for '+(o?o.text:t)+'. Pick the Robot on Setup (no need to save).';
 show('actsel',mine.length>0);actButtons();}
 let ACTLAST=null;
 function actButtons(){const run=actRunning(ACTLAST),none=!$('actsel').options.length;

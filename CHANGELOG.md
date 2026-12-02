@@ -20,6 +20,13 @@ boards on different protocol versions don't talk to each other.
     this project and only kept in a LEAP_Hand_API checkout. The gait now clips to its own range
     instead of a table from LEAP_Hand_API, and cites the LEAP Hand's recommended motor settings.
   - Controller mode itself stays gone: no new node mode or saved setting, nothing runs at boot.
+  - The card lists only the actions for the robot picked on Setup.
+- Dashboard: **Arm type** is now **Robot**, shown in every node mode but CAN, with a new option
+  **Other (any servos)**: wired and wireless relay any servo bus, so there the robot is only a
+  name in the node list (`arm=OTHER`) and picks the Actions; choosing one no longer changes the
+  baud rate outside paired mode. Mock (no motors) is offered in paired mode only, and paired mode
+  refuses Other. API: `device_type` `OTHER` (0x03); left out, it's `MOCK` with `PAIRED` and
+  `OTHER` otherwise; a board saved as `MOCK` in wired or wireless mode reads back as `OTHER`.
 
 - Dashboard: the Scan bus results fit a phone; the table was wider than the screen and hid
   the **Test** buttons. Baud rates show as `1M`, `57.6k`.
