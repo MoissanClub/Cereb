@@ -181,6 +181,53 @@ change, `"torque"`, `"goal"` (steps), `"speed_dps"` (0 = full speed) or `"torque
 `{"ok":true,"position":2089,"goal":2089,"torque":false,"load_pct":0,"current_ma":0,"speed_dps":0,"voltage":6.1,"temp_c":23,"moving":false,"min":629,"max":3341,"steps_per_rev":4096,"speed_limit_dps":30,"torque_limit":30,"held":false,...}`,
 or `{"ok":false,"error":"..."}`.
 
+### Actions: the LEAP Hand crawl
+
+<img src="../images/dashboard-tools-action.png" width="240" alt="Tools tab: Actions, crawling">
+
+**Actions** (Tools tab, nodes on TTL or RS-485) are built-in programs that move the node's
+robot. Steps for people: [quickstart](../quickstart/leap-crawl.md).
+
+- **The actions:** the LEAP Hand crawl, in two gaits. Index, Middle and Ring are the legs, the
+  thumb a kickstand.
+  - **Crawl, legs together:** all three legs push and swing at once.
+  - **Crawl, one leg at a time:** the wave gait, legs a third of a cycle apart.
+- **A run:**
+  1. **Set up the motors:** current-based position mode, the LEAP Hand's recommended gains and
+     current limit (P 600, I 0, D 200, 3/4 of P and D on the side joints, 350 mA). Each
+     goal is set to where the motor is before torque comes on, so nothing jumps. If any of the
+     16 motors doesn't answer, nothing moves and torque goes off again.
+  2. **Ramp** to the open hand (1 s), **crawl** for 30 s (1 s per gait cycle, 50 updates a
+     second), then **stand**: all three legs forward, holding with torque on.
+- **Baud rate:** the action's own, 4,000,000 for the LEAP Hand, whatever **Baud rate** says on
+  Setup.
+- **Stop** ends the crawl early, in the standing pose. **Relax** turns torque off on all 16
+  motors (the page asks first: a raised finger drops). **Check** reads every motor's angle,
+  torque and hardware error, changing nothing.
+- **If the page stops** (phone locked, WiFi lost) for 1.5 s during a run, it stops as Stop
+  would: the hand stands and holds.
+- **Leaving Configuration Mode** (Save & reboot, Reboot, a firmware update, the BOOT button)
+  turns torque off.
+- **One user of the bus at a time:** an action holding the hand blocks Scan bus and Test, and
+  a servo held by Test blocks Start.
+- **The gait** ([`leap_crawl_gait.cpp`](../../firmware/src/motor/leap_crawl_gait.cpp)) is a port
+  of the project author's `leap_hand_walk.py`, kept in their LEAP_Hand_API fork. `tools/check.sh`
+  compares the two tick for tick where that script is checked out (`LEAP_WALK_DIR`).
+- **Tested (2026-10-13, as controller mode in firmware 0.4):** a XIAO node on a LEAP Hand at
+  4,000,000 baud: ramp, 30 s crawl, stand, hold; the hand crawled. Not yet tested from the
+  dashboard ([bring-up notes](../history/bring-up-notes.md)).
+
+`POST /api/action` with `{}` returns the list and the state:
+`{"ok":true,"actions":[{"id":"LEAP_CRAWL","robot":"LEAP Hand","name":"Crawl, legs together"},...],"state":"crawl","action":"LEAP_CRAWL","elapsed_s":12,"duration_s":30}`
+(states: `idle`, `ramp`, `crawl`, `stand`, `holding`, `error` with `error`). Each request also
+counts as the page still being there. `{"start":"LEAP_CRAWL"}` or `"LEAP_CRAWL_WAVE"`,
+`{"stop":true}`, `{"relax":true}` and `{"check":true}` (adds `"motors":[{"id":0,"ok":true,"deg":12,"torque":false},...]`)
+do the rest; `"motor_bus":"RS485"` runs it on RS-485.
+
+On USB serial in Configuration Mode: `action crawl`, `action wave`, `action stop`,
+`action relax`, `action check` and `action status`. A run started there isn't stopped when the
+dashboard goes away.
+
 ### CAN checks (v2 carrier)
 
 With **Motor bus** set to CAN, the scan box offers two checks instead. Both run at once; you
@@ -360,7 +407,7 @@ curl -X POST -H "Content-Type: application/json" http://192.168.4.1/api/settings
 - `device_role`: `NODE` or `HUB`.
 - `device_type` (Node): `MOCK` (no motors), `SO101_ARM` or `LEAP_HAND`.
 - `node_mode` (Node): `PAIRED`, `WIRELESS` or `WIRED`. A board saved in the removed `CONTROLLER`
-  mode starts as `PAIRED`.
+  mode starts as `PAIRED`; its crawl is now an [action](#actions-the-leap-hand-crawl).
 - `role_pinned` (Node, paired): `AUTO`, `LEADER` or `FOLLOWER`.
 - `hub_mode` (Hub): `BRIDGE`, `MONITOR`, `DONGLE` or `HOTSPOT`; the WiFi fields of the last two
   (`dongle_ssid`, `dongle_band`, `hotspot_ssid`, ...): [usb-wifi.md](usb-wifi.md).

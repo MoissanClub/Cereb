@@ -19,6 +19,8 @@ One bus per board at a time: a CAN node doesn't also drive TTL servos.
   - **Wireless:** Feetech STS, Dynamixel 1.0 and 2.0 packets (the bridge and the node split
     the stream into packets).
   - **Paired:** an SO-101 arm (Feetech STS3215) only so far.
+  - **Dashboard Actions:** the LEAP Hand crawl (Dynamixel 2.0)
+    ([configuring.md](configuring.md#actions-the-leap-hand-crawl)).
 - **Baud rate:** the servos' rate, set on the dashboard: 1,000,000 for an SO-101, 4,000,000 for
   a LEAP Hand, 57,600 for Dynamixel's factory default; also 9,600, 115,200, 2,000,000 and
   3,000,000.

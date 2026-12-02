@@ -26,6 +26,7 @@ const SHOTS = [
     set: [['seg', 'hubmode', 'Dongle'], ['input', 'dongssid', 'HomeWiFi'], ['input', 'dongpass', 'password']] },
   { name: 'setup-hub-hotspot', role: 'HUB', set: [['seg', 'hubmode', 'Hotspot']] },
   { name: 'tools-scan', role: 'NODE', tab: 'tools', set: [['click', 'scanbtn']], wait: 3000 },
+  { name: 'tools-action', role: 'NODE', tab: 'tools', set: [['click', 'actstart']], wait: 5000, card: 'actcard' },
   { name: 'device', role: 'NODE', tab: 'device', set: [] },
 ];
 
@@ -98,10 +99,18 @@ async function shoot(shot) {
     const height = h.result.value;
     await page.send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height, deviceScaleFactor: SCALE, mobile: true });
     await sleep(300);
-    const png = await page.send('Page.captureScreenshot', { format: 'png' });
+    // A shot with `card` is just that card, cut from the page.
+    let clip;
+    if (shot.card) {
+      const r = await page.send('Runtime.evaluate', { returnByValue: true, expression:
+        `(() => { const b = document.getElementById('${shot.card}').getBoundingClientRect();
+          return { x: 0, y: Math.max(0, b.top - 8), width: ${WIDTH}, height: b.height + 16, scale: 1 }; })()` });
+      clip = r.result.value;
+    }
+    const png = await page.send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip } : {}) });
     const file = path.join(outDir, `dashboard-${shot.name}.png`);
     fs.writeFileSync(file, Buffer.from(png.data, 'base64'));
-    console.log(`${path.relative(process.cwd(), file)} (${WIDTH}x${height})`);
+    console.log(`${path.relative(process.cwd(), file)} (${WIDTH}x${clip ? Math.round(clip.height) : height})`);
     page.close();
     await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/close/${target.id}`);
   } finally {

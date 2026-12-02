@@ -170,6 +170,17 @@ moves it. If this page stops for 1.5 s, the servo stops and holds where it is.</
 <option value="50">50%</option><option value="100">100%</option></select></div>
 <div class="out" id="srvmsg"></div></div>
 
+<div class="card hide" id="actcard"><h2>Actions</h2>
+<div class="hint">Built-in programs that move this node's robot. Clear the space around it first.
+If this page stops for 1.5 s, the run stops: the hand stands and holds.</div>
+<label class="f" for="actsel">Action</label><select id="actsel"></select>
+<div class="row fill"><button class="btn primary" id="actstart" onclick="actDo({start:V('actsel')})">Start</button>
+<button class="btn" id="actstop" onclick="actDo({stop:true})">Stop</button>
+<button class="btn" id="actrelax" onclick="actDo({relax:true})">Relax</button>
+<button class="btn" id="actcheck" onclick="actDo({check:true})">Check</button></div>
+<dl id="actread" style="margin-top:12px"></dl>
+<div class="out" id="actmsg"></div></div>
+
 <div class="card" id="rs485scan"><h2>RS-485 self-test</h2>
 <div class="hint">Loopback on this board, 57,600 to 4M baud. Nothing needs to be connected.</div>
 <div class="row"><button class="btn" onclick="rs485Test(this)">Run self-test</button></div>
@@ -272,7 +283,7 @@ const ch=V('channel');
 $('radiosum').textContent=[hub&&hm==='HOTSPOT'?'':'group '+(V('group')||0),
 INFO&&INFO.has_5g?(V('band')==='5G'?'5':'2.4')+' GHz':'',owner?(ch==='0'?'auto channel':'channel '+ch):''].filter(x=>x).join(', ');
 // Tools: bus tools for nodes, by the motor bus picked here; Identify on boards with an LED.
-show('ttlscan',!hub&&!can);show('rs485scan',!hub&&bus==='RS485');show('canscan',!hub&&can);
+show('ttlscan',!hub&&!can);show('actcard',!hub&&!can);if(!hub&&!can)actInit();show('rs485scan',!hub&&bus==='RS485');show('canscan',!hub&&can);
 if(PIP&&(hub||!can))pipClose();
 show('ledfields',!!(INFO&&INFO.has_led));
 show('notools',hub&&!(INFO&&INFO.has_led));
@@ -442,6 +453,41 @@ $('srvgoalv').textContent=e.target.value;});
 $('srvgoal').addEventListener('change',()=>{if(SRV)SRV.drag=false;});
 $('srvspeed').addEventListener('change',e=>{if(SRV)SRV.pend.speed_dps=+e.target.value;});
 $('srvtl').addEventListener('change',e=>{if(SRV)SRV.pend.torque_limit=+e.target.value;});
+
+// Actions (web_gateway.cpp /api/action, motor/action_tool.h): while a run goes, the page asks for
+// its state twice a second; the board stops the run if it stops asking.
+let ACTLIST=null,ACTLOOP=false;
+const ACTSTATE={idle:'Idle',ramp:'Opening the hand',crawl:'Crawling',stand:'Standing up',
+holding:'Holding the standing pose (torque on)',error:'Stopped'};
+async function actReq(b){try{return await(await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify(Object.assign({motor_bus:V('motorbus')},b))})).json();}catch(e){return null;}}
+async function actInit(){if(ACTLIST)return;ACTLIST=[];const j=await actReq({});actShow(j);if(actRunning(j)&&!ACTLOOP)actLoop();}
+const actRunning=j=>!!j&&(j.state==='ramp'||j.state==='crawl'||j.state==='stand');
+async function actDo(b){const m=$('actmsg');
+if(b.relax&&!confirm('Torque goes off on every motor: a raised finger will drop. Relax?'))return;
+m.textContent=b.check?'Reading every motor...':'';const j=await actReq(b);actShow(j);
+if(j&&j.ok&&b.check)actCheck(j.motors);
+if(actRunning(j)&&!ACTLOOP)actLoop();}
+async function actLoop(){ACTLOOP=true;let j;
+do{await new Promise(r=>setTimeout(r,500));j=await actReq({});actShow(j);}while(j===null||actRunning(j));
+ACTLOOP=false;}
+function actShow(j){const m=$('actmsg');
+if(!j){m.innerHTML='<span class="fail">No answer from the board.</span>';return;}
+if(j.actions&&ACTLIST&&!ACTLIST.length){ACTLIST=j.actions;
+$('actsel').innerHTML=j.actions.map(a=>'<option value="'+a.id+'">'+a.robot+': '+a.name+'</option>').join('');}
+if(j.action)$('actsel').value=j.action;
+const run=actRunning(j);let st=ACTSTATE[j.state]||j.state;
+if(j.state==='crawl')st+=', '+j.elapsed_s+' / '+j.duration_s+' s';
+$('actread').innerHTML='<dt>State</dt><dd>'+st+'</dd>';
+$('actstart').disabled=run;$('actstop').disabled=!run;$('actcheck').disabled=run;
+$('actsel').disabled=run;
+if(j.error)m.innerHTML='<span class="fail">'+j.error+'</span>';}
+function actCheck(ms){const bad=ms.filter(x=>!x.ok).map(x=>x.id),err=ms.filter(x=>x.hw_error);
+let h=(bad.length?'<span class="fail">No answer from motor'+(bad.length>1?'s ':' ')+bad.join(', ')+'.</span>'
+:'All '+ms.length+' motors answered.')+'<table class="tight"><tr><th>ID</th><th>Angle</th><th>Torque</th><th>Error</th></tr>';
+ms.forEach(x=>{h+='<tr><td>'+x.id+'</td><td>'+(x.ok?x.deg+'\u00b0':'-')+'</td><td>'+(x.ok?(x.torque?'on':'off'):'-')
++'</td><td>'+(x.hw_error?'<span class="fail">0x'+x.hw_error.toString(16)+'</span>':'')+'</td></tr>';});
+$('actmsg').innerHTML=h+'</table>';}
 
 function useScan(){if(V('motorbus')==='CAN')setV('motorbus','TTL');setV('devtype',SCAN.suggested.device_type);
 setV('baudrate',String(SCAN.suggested.baud_rate));refresh();location.hash='#setup';}

@@ -489,7 +489,8 @@ stores the latest pose.
 - **Not done yet:** a LEAP Hand teleop arm (16 Dynamixel joints), degrees mode, a faster
   re-pair than the 6s liveness timeout, and long-session numbers.
 
-**Controller mode (bench-validated 2026-10-13, LEAP Hand).** `node_mode` `CONTROLLER` plus a
+**Controller mode (bench-validated 2026-10-13, LEAP Hand; removed in 0.8.0; its crawl came back
+as a dashboard action, 2026-12-02: [configuring.md](../guides/configuring.md#actions-the-leap-hand-crawl)).** `node_mode` `CONTROLLER` plus a
 `controller_action` setting (`CerebSettings`, NVS key `ctrlact`). The dashboard shows the
 Action dropdown only in Controller mode and lists only the actions for the selected arm type.
 - **Actions:** `LEAP_CRAWL` (sync gait) and `LEAP_CRAWL_WAVE` (wave gait), both for
