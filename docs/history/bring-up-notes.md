@@ -6,7 +6,7 @@ part is headed by the spec section it came from. The current design is in
 [architecture.md](../architecture.md).
 
 File paths and script names are as they were when each part was written; the current layout
-is in the [README](../../README.md#repository-layout) (`host/*.py` moved into `host/cereb/`,
+is in [CONTRIBUTING.md](../../CONTRIBUTING.md#where-things-live) (`host/*.py` moved into `host/cereb/`,
 `host/tests/` and `host/experiments/`; the C++ tests into `firmware/test/native/`).
 
 ## §3.4.1 Hub Bridge: Implementation Status (bench-validated on hardware)
@@ -782,3 +782,61 @@ modes. The `MotorProtocol` register-map classes are not yet validated.** Bring-u
   whether the interface boundary in §6.3 was drawn in the right place. (Code-level swap already
   works: `motor_bus.cpp`'s factory already returns the real classes for their device types,
   unchanged by this work.)
+
+## Full chip erase vs plain reflash (moved from troubleshooting.md, 2026-12-01)
+
+*(Originally from the spec, §7; the short version is in
+[troubleshooting.md](../guides/troubleshooting.md#full-chip-erase-vs-plain-reflash).)*
+
+Observed repeatedly throughout this phase's bench testing: a plain `pio run -t upload`
+(overwrites only the app partition) reliably correlated with unreliable node-to-node pairing
+on the *next* boot; a full `esptool.py erase_flash` followed by reflashing reliably produced
+clean, stable pairing every single time it was tried. Dug into why, since "just always erase"
+is a workable rule of thumb but an unsatisfying one without a mechanism.
+
+**Ruled out:** NVS partition exhaustion from accumulated entries across many reflash cycles —
+this was the first hypothesis, tested directly by adding an `nvs_get_stats()` diagnostic to
+`main.cpp`'s boot log. Five consecutive plain-reflash cycles on the same board showed the
+*exact same* entry count each time (`used=94 free=536 total=630`) — flat, not growing. NVS
+updates its small, fixed set of keys (our own `settings_store.h` namespace, plus whatever the
+WiFi driver itself persists) in place rather than accumulating unbounded cruft, so this isn't
+the mechanism.
+
+**Best-supported explanation found:** RF/PHY calibration data. Per
+[Espressif's own RF Calibration guide](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-guides/RF_calibration.html),
+the WiFi stack defaults to **partial calibration** — reusing calibration data cached in NVS
+from a previous boot — unless one of a few specific conditions forces a **full** recalibration:
+the NVS partition doesn't exist, was erased, the MAC address changed, the PHY library version
+changed, or the stored calibration data is corrupt. `firmware/platformio.ini`'s partition tables
+(`min_spiffs.csv` on 4 MB boards, `default_8MB.csv` on the C5; `default.csv` before the move to
+Arduino 3.3) have no separate dedicated `phy_init` partition, so this calibration
+data lives inside the same 20KB `nvs` partition as everything else. A plain app-only reflash
+satisfies *none* of the full-recalibration trigger conditions, so the chip keeps reusing
+whatever calibration data happened to get cached — potentially from an earlier firmware
+iteration, a different test setup, or just an imperfect partial calibration pass, with no way
+for the application to know. A full chip erase wipes that cached data unconditionally, forcing
+a fresh full calibration on the next boot. Espressif's documentation doesn't quantify exactly
+how much worse a stale partial calibration performs versus a fresh full one, so this is the
+best-supported mechanism found, not a proven, measured one — but it directly explains the
+observed pattern, it's consistent with the NVS-entry-count experiment above not showing growth
+(calibration data is also just overwritten in place, not accumulated), and a secondary
+contributor compounds it: nothing in this firmware ever calls `WiFi.persistent(false)`, so
+Arduino-ESP32's default `WIFI_STORAGE_FLASH` mode also writes WiFi driver state to this same
+NVS partition on every single boot (confirmed by grepping the firmware source), another path by
+which stale/accumulated state could persist across plain reflashes but not a full erase.
+
+**Practical upshot (now in [getting-started.md](../guides/getting-started.md#building-and-flashing-from-source)):** always `erase_flash` before reflashing during bring-up
+and bench testing. This hasn't been tested as a targeted fix (e.g., calling
+`esp_phy_erase_cal_data_in_nvs()` explicitly, or `WiFi.persistent(false)`) since a full erase is
+cheap and already reliable — worth revisiting if a non-destructive fix becomes worth the effort.
+
+**Confirmed the trigger is "any boot without a prior full erase," not specifically reflashing.**
+While bench-testing the BOOT-button Configuration Mode re-entry (§3.4.1), a plain software reset
+(triggering the chip's RTS/DTR reset line, no reflash at all) on one already-running, previously
+paired node left both it and its peer stuck "unpaired, beaconing" for 30+ seconds with no
+pairing handshake completing — the same symptom a plain reflash produces, from an action that
+never touches flash contents at all, only the running calibration state. A full `erase_flash` +
+reflash of both boards immediately produced clean, sub-2-second pairing again. Consistent with
+the RF/PHY calibration explanation above (a software reset doesn't erase NVS either, so it also
+only qualifies for partial, not full, recalibration) and further evidence against the
+NVS-entry-exhaustion hypothesis (a reset obviously can't grow NVS usage at all).
