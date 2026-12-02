@@ -25,18 +25,22 @@ flowchart TB
   paired ~~~ wireless ~~~ wired
 ```
 
-A **node** is a board on a robot's motor bus; a **Hub** is a board on the PC's USB, bridging it
-to nodes. A board's firmware is the same whatever its job: role and mode are settings, chosen on
-the board's own web page.
+A **node** is a board on a robot's motor bus; a **Hub** is a board on the PC's USB. Every board
+runs the same firmware: what it does is a setting, chosen on the board's own web page.
 
-| Mode | What it does | Hub |
+## What do you want to do?
+
+| Goal | Boards | Start here |
 |---|---|---|
-| `paired` | A leader arm drives a follower arm directly, 50 Hz | none, or a `monitor` Hub to watch |
-| `wireless` | The PC talks to the servos over the air (lerobot, `scservo_sdk`, `dynamixel_sdk`) | a `bridge` Hub |
-| `wired` | A USB-to-servo-bus adapter | none |
+| **Control arms wirelessly from a PC** (lerobot, servo SDKs) | a Hub + a node per arm | [Quickstart](docs/quickstart/wireless.md) |
+| **Drive a follower arm from a leader arm, no PC** | a node per arm | [Paired mode](docs/guides/paired.md) |
+| **Use a board as a USB servo adapter** (instead of a U2D2 or URT-1) | one node | [Wired mode](docs/guides/wired.md) |
+| **Use the Hub as your PC's WiFi** | one Hub | [USB WiFi](docs/guides/usb-wifi.md) |
+| **Update the firmware** | | [Updates](docs/guides/ota-and-releases.md) |
 
-The same boards also carry CAN (wired as an slcan adapter, or wireless through a Hub), and a Hub
-can give the PC WiFi over its USB port ([guide](docs/guides/usb-wifi.md)).
+Every board drives TTL servos (Feetech, Dynamixel). The Cereb carrier also has RS-485, and CAN
+for arms such as the AgileX PiPER (wired and wireless so far, not paired:
+[CAN guide](docs/guides/can.md)).
 
 ## Status
 
@@ -63,31 +67,9 @@ before relying on it.
 A Hub needs no motor bus: a bare XIAO ESP32-C3 or C5 works, with the carrier image for its chip.
 Pins and details: [docs/boards.md](docs/boards.md).
 
-## Quick start
-
-1. **Flash a board.** Each [release](https://github.com/jrklab/Cereb/releases) has, per board, a
-   `-full.bin` image for a new board over USB, and a plain `.bin` for updates over WiFi. With
-   [esptool](https://docs.espressif.com/projects/esptool/) (`pip install esptool`), and the
-   board's serial port as PORT
-   ([finding it](docs/guides/getting-started.md#finding-the-serial-port)):
-
-   ```bash
-   esptool --port PORT write-flash 0x0 cereb-X.Y.Z-seeed-bus-servo-xiao-c3-hwv1-full.bin
-   ```
-
-   The full image also clears saved settings. To build from source instead:
-   `tools/pio.sh run -d firmware -e <image> -t upload --upload-port PORT`
-   ([getting started](docs/guides/getting-started.md)).
-2. **Configure it.** A new board starts its own WiFi network, `Cereb-XXXX`. Join it and open
-   http://192.168.4.1 to set the role (node or Hub), the mode, the robot and a group number
-   ([configuring](docs/guides/configuring.md)). Save, and the board restarts in that mode.
-3. **Use it:** the guide for your mode, below. For `wireless`,
-   [install the host tools](docs/guides/getting-started.md#install-the-host-tools) (clone this
-   repository, `pip install -e host`) and run `cereb-wireless-bridge`, which gives lerobot a serial port
-   ([wireless + lerobot](docs/guides/wireless-lerobot.md)).
-
 ## Documentation
 
+- **Quickstarts:** [wireless + lerobot](docs/quickstart/wireless.md)
 - **Guides:** [getting started](docs/guides/getting-started.md) ·
   [configuring a board](docs/guides/configuring.md) · [paired](docs/guides/paired.md) ·
   [wireless + lerobot](docs/guides/wireless-lerobot.md) · [wired](docs/guides/wired.md) ·
