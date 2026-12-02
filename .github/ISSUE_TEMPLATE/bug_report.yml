@@ -42,6 +42,7 @@ body:
         - Hub, monitor
         - Hub, dongle or hotspot (USB WiFi)
         - Configuration Mode (dashboard)
+        - "Configuration Mode: Actions (LEAP Hand crawl, SO-101 teach and replay)"
     validations:
       required: true
   - type: input
