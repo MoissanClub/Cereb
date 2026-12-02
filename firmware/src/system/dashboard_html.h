@@ -55,6 +55,7 @@ summary span{color:var(--muted);font-weight:400}
 .out{margin-top:10px;font-size:14px;overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tight th,.tight td{padding:6px 4px}
 th{color:var(--muted);font-weight:600}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:15px}
 dt{color:var(--muted)}dd{margin:0;word-break:break-word}
@@ -363,6 +364,8 @@ window.addEventListener('hashchange',tab);
 async function setLed(mode){await fetch('/api/led',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({mode:mode})});}
 
+// 1000000 -> 1M, 57600 -> 57.6k: the scan table has to fit a phone.
+function baudShort(b){return b>=1e6&&b%1e5===0?b/1e6+'M':b>=1e3&&b%100===0?b/1e3+'k':String(b);}
 async function scanBus(){const b=$('scanbtn'),out=$('scanout');
 if(SRV){if(SRV.last&&SRV.last.torque){out.textContent='Servo '+SRV.s.id+' is holding: turn its torque off or close it first.';return;}
 SRV=null;show('srvcard',false);}
@@ -372,8 +375,8 @@ body:JSON.stringify({motor_bus:V('motorbus')})});const j=await r.json();if(!r.ok
 catch(e){out.textContent='Scan failed: '+e;b.disabled=false;return;}
 b.disabled=false;const f=SCAN.found;
 let h=f.length+' servo'+(f.length===1?'':'s')+' found in '+(SCAN.ms/1000).toFixed(1)+' s';
-if(f.length){h+='<table><tr><th>ID</th><th>Protocol</th><th>Baud</th><th>Model</th><th>V</th><th></th></tr>';
-f.forEach((s,i)=>{h+='<tr><td>'+s.id+'</td><td>'+s.protocol+'</td><td>'+s.baud_rate+'</td><td>'
+if(f.length){h+='<table class="tight"><tr><th>ID</th><th>Protocol</th><th>Baud</th><th>Model</th><th>V</th><th></th></tr>';
+f.forEach((s,i)=>{h+='<tr><td>'+s.id+'</td><td>'+s.protocol+'</td><td>'+baudShort(s.baud_rate)+'</td><td>'
 +(s.model_name||s.model)+'</td><td>'+(s.voltage?s.voltage:'-')+'</td><td><button class="btn sm" onclick="srvOpen('+i
 +')">Test</button></td></tr>';});h+='</table>';}
 if(SCAN.suggested)h+='<div class="row">Looks like '+SCAN.suggested.device_type+' at '+SCAN.suggested.baud_rate
