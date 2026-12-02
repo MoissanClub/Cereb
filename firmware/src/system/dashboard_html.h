@@ -171,10 +171,11 @@ moves it. If this page stops for 1.5 s, the servo stops and holds where it is.</
 <div class="out" id="srvmsg"></div></div>
 
 <div class="card hide" id="actcard"><h2>Actions</h2>
-<div class="hint">Built-in programs that move this node's robot. Clear the space around it first.
+<div class="hint">Built-in programs for the Arm type picked on Setup. They move it: clear the space around it first.
 If this page stops for 1.5 s, the run stops: the hand stands and holds.</div>
 <label class="f" for="actsel">Action</label><select id="actsel"></select>
-<div class="row fill"><button class="btn primary" id="actstart" onclick="actDo({start:V('actsel')})">Start</button>
+<div class="hint" id="actnone"></div>
+<div class="row fill"><button class="btn primary" id="actstart" onclick="actDo({start:V('actsel'),arm:V('devtype')})">Start</button>
 <button class="btn" id="actstop" onclick="actDo({stop:true})">Stop</button>
 <button class="btn" id="actrelax" onclick="actDo({relax:true})">Relax</button>
 <button class="btn" id="actcheck" onclick="actDo({check:true})">Check</button></div>
@@ -266,7 +267,7 @@ const hub=V('devrole')==='HUB',m=V('nodemode'),bus=V('motorbus'),can=bus==='CAN'
 $('rolehint').textContent=hub?'Plugged into the PC.':'On an arm or hand.';
 show('nodefields',!hub);show('hubfields',hub);
 $('modehint').textContent=MODEHINT[m]||'';$('hubhint').textContent=HUBHINT[V('hubmode')]||'';
-show('typefields',m==='PAIRED');
+show('typefields',!can);
 show('rolefields',m==='PAIRED'||(m==='WIRELESS'&&!can));
 $('rolenote').textContent=m==='WIRELESS'?'Only names the PC link (/tmp/cereb/leader-XXXX).':'';
 show('canfields',can);show('baudfields',!can);
@@ -283,7 +284,7 @@ const ch=V('channel');
 $('radiosum').textContent=[hub&&hm==='HOTSPOT'?'':'group '+(V('group')||0),
 INFO&&INFO.has_5g?(V('band')==='5G'?'5':'2.4')+' GHz':'',owner?(ch==='0'?'auto channel':'channel '+ch):''].filter(x=>x).join(', ');
 // Tools: bus tools for nodes, by the motor bus picked here; Identify on boards with an LED.
-show('ttlscan',!hub&&!can);show('actcard',!hub&&!can);if(!hub&&!can)actInit();show('rs485scan',!hub&&bus==='RS485');show('canscan',!hub&&can);
+show('ttlscan',!hub&&!can);show('actcard',!hub&&!can);if(!hub&&!can){actInit();actFill();}show('rs485scan',!hub&&bus==='RS485');show('canscan',!hub&&can);
 if(PIP&&(hub||!can))pipClose();
 show('ledfields',!!(INFO&&INFO.has_led));
 show('notools',hub&&!(INFO&&INFO.has_led));
@@ -462,6 +463,16 @@ holding:'Holding the standing pose (torque on)',error:'Stopped'};
 async function actReq(b){try{return await(await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify(Object.assign({motor_bus:V('motorbus')},b))})).json();}catch(e){return null;}}
 async function actInit(){if(ACTLIST)return;ACTLIST=[];const j=await actReq({});actShow(j);if(actRunning(j)&&!ACTLOOP)actLoop();}
+// Only the actions for the Arm type on Setup (no need to save it first).
+function actFill(){if(!ACTLIST||!ACTLIST.length)return;const t=V('devtype'),sel=$('actsel'),cur=sel.value;
+const mine=ACTLIST.filter(a=>a.arm===t),o=$('devtype').selectedOptions[0];
+sel.innerHTML=mine.map(a=>'<option value="'+a.id+'">'+a.name+'</option>').join('');
+if(mine.some(a=>a.id===cur))sel.value=cur;
+$('actnone').textContent=mine.length?'':'No actions for '+(o?o.text:t)+'. Set Arm type on Setup (no need to save).';
+show('actsel',mine.length>0);actButtons();}
+let ACTLAST=null;
+function actButtons(){const run=actRunning(ACTLAST),none=!$('actsel').options.length;
+$('actstart').disabled=run||none;$('actstop').disabled=!run;$('actcheck').disabled=run||none;$('actsel').disabled=run;}
 const actRunning=j=>!!j&&(j.state==='ramp'||j.state==='crawl'||j.state==='stand');
 async function actDo(b){const m=$('actmsg');
 if(b.relax&&!confirm('Torque goes off on every motor: a raised finger will drop. Relax?'))return;
@@ -473,14 +484,12 @@ do{await new Promise(r=>setTimeout(r,500));j=await actReq({});actShow(j);}while(
 ACTLOOP=false;}
 function actShow(j){const m=$('actmsg');
 if(!j){m.innerHTML='<span class="fail">No answer from the board.</span>';return;}
-if(j.actions&&ACTLIST&&!ACTLIST.length){ACTLIST=j.actions;
-$('actsel').innerHTML=j.actions.map(a=>'<option value="'+a.id+'">'+a.robot+': '+a.name+'</option>').join('');}
-if(j.action)$('actsel').value=j.action;
+ACTLAST=j;if(j.actions&&ACTLIST&&!ACTLIST.length){ACTLIST=j.actions;actFill();}
+if(j.action&&[...$('actsel').options].some(o=>o.value===j.action))$('actsel').value=j.action;
 const run=actRunning(j);let st=ACTSTATE[j.state]||j.state;
 if(j.state==='crawl')st+=', '+j.elapsed_s+' / '+j.duration_s+' s';
 $('actread').innerHTML='<dt>State</dt><dd>'+st+'</dd>';
-$('actstart').disabled=run;$('actstop').disabled=!run;$('actcheck').disabled=run;
-$('actsel').disabled=run;
+actButtons();
 if(j.error)m.innerHTML='<span class="fail">'+j.error+'</span>';}
 function actCheck(ms){const bad=ms.filter(x=>!x.ok).map(x=>x.id),err=ms.filter(x=>x.hw_error);
 let h=(bad.length?'<span class="fail">No answer from motor'+(bad.length>1?'s ':' ')+bad.join(', ')+'.</span>'

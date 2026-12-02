@@ -1,6 +1,7 @@
 // Project Cereb -- Actions (dashboard Tools tab, Configuration Mode): built-in programs a node
-// runs on its own robot, started and stopped from the page. So far: the LEAP Hand crawl, in two
-// gaits (leap_crawl_gait.h).
+// runs on its own robot, started and stopped from the page. Each action belongs to one Arm type
+// (device_type); the page lists only those for the Arm type picked on Setup. So far: the LEAP
+// Hand crawl, in two gaits (leap_crawl_gait.h).
 //
 // A run: set the motors up (current-based position mode, gains, current limit; each goal set to
 // where the motor is before torque comes on, so nothing jumps), ramp to the open hand, crawl for
