@@ -60,6 +60,6 @@ To change the board's settings later, hold its button for 3 seconds: it goes bac
 mode, the dashboard's "Configuration Mode"
 ([which button](../guides/configuring.md#back-into-configuration-mode)).
 
-More: [troubleshooting](../guides/troubleshooting.md) · test scripts and the details of this
+More: [troubleshooting](../guides/troubleshooting.md) · [diagnostics report](diagnostics.md) · test scripts and the details of this
 mode: [wired-mode guide](../guides/wired.md). RS-485 servos or CAN arms:
 [motor buses](../guides/interfaces.md).

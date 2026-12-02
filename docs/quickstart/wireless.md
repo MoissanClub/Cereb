@@ -95,6 +95,6 @@ flowchart LR
 To change a board's settings later, hold its button for 3 seconds: it goes back to setup
 mode ([which button](../guides/configuring.md#back-into-configuration-mode)).
 
-More: [troubleshooting](../guides/troubleshooting.md) · the details of this mode, the
+More: [troubleshooting](../guides/troubleshooting.md) · [diagnostics report](diagnostics.md) · the details of this mode, the
 bridge's output and its options: [wireless + lerobot guide](../guides/wireless-lerobot.md).
 Other servos (Dynamixel, RS-485) or CAN arms: [motor buses](../guides/interfaces.md).

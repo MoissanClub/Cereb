@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| [quickstart/](quickstart/) | Short step-by-step pages, one per goal: wireless + lerobot, leader → follower, USB servo adapter, the Hub as the PC's WiFi, updating |
+| [quickstart/](quickstart/) | Short step-by-step pages, one per goal: wireless + lerobot, leader → follower, USB servo adapter, the Hub as the PC's WiFi, updating, a diagnostics report |
 | [guides/](guides/) | How to do things: getting started, configuring, each mode, CAN, OTA, troubleshooting |
 | [architecture.md](architecture.md) | How Cereb works: roles and modes, data paths, firmware structure |
 | [protocol.md](protocol.md) | Radio packets and the Hub's USB framing (source of truth: `firmware/include/config.h`) |

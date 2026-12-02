@@ -1,5 +1,8 @@
 # Troubleshooting and known limitations
 
+> **Just need a report for a bug?** The [diagnostics quickstart](../quickstart/diagnostics.md)
+> has the steps; this page is the reference.
+
 ## Diagnostics report
 
 When something goes wrong, the board keeps what's needed to look into it later, without the
