@@ -69,6 +69,6 @@ A third board as a **Hub** in **Monitor** mode, plugged into a PC, listens to th
 disturbing it. With the [Cereb tools](../guides/getting-started.md#install-the-host-tools)
 installed, `cereb-paired-monitor` shows each joint of both arms and the packet loss.
 
-More: [troubleshooting](../guides/troubleshooting.md) · how paired mode works, the monitor's
+More: [troubleshooting](../guides/troubleshooting.md) · [diagnostics report](diagnostics.md) · how paired mode works, the monitor's
 options, servo power coming and going: [paired-mode guide](../guides/paired.md). Two pairs side
 by side: [groups](../guides/configuring.md#groups-several-sets-of-boards-side-by-side).

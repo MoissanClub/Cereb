@@ -76,5 +76,5 @@ To change the Hub's settings later, hold its button for 3 seconds, or type `conf
 Enter on its USB port within 2 seconds of a reset: it goes back to setup mode
 ([which button](../guides/configuring.md#back-into-configuration-mode)).
 
-More: [troubleshooting](../guides/troubleshooting.md) · routes, NAT, supported networks and
+More: [troubleshooting](../guides/troubleshooting.md) · [diagnostics report](diagnostics.md) · routes, NAT, supported networks and
 how it works: [USB WiFi guide](../guides/usb-wifi.md).

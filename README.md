@@ -37,6 +37,7 @@ runs the same firmware: what it does is a setting, chosen on the board's own web
 | **Use a board as a USB servo adapter** (instead of a U2D2 or URT-1) | one node | [Quickstart](docs/quickstart/wired.md) |
 | **Use the Hub as your PC's WiFi** | one Hub | [Quickstart](docs/quickstart/pc-wifi.md) |
 | **Update the firmware** | | [Quickstart](docs/quickstart/update.md) |
+| **Something went wrong:** get a diagnostics report | | [Quickstart](docs/quickstart/diagnostics.md) |
 
 Every board drives TTL servos (Feetech, Dynamixel). The Cereb carrier also has RS-485, and CAN
 for arms such as the AgileX PiPER (wired and wireless so far, not paired:
@@ -72,7 +73,8 @@ Pins and details: [docs/boards.md](docs/boards.md).
 - **Quickstarts:** [wireless + lerobot](docs/quickstart/wireless.md) ·
   [leader → follower, no PC](docs/quickstart/paired.md) ·
   [USB servo adapter](docs/quickstart/wired.md) · [the Hub as the PC's WiFi](docs/quickstart/pc-wifi.md) ·
-  [updating the firmware](docs/quickstart/update.md)
+  [updating the firmware](docs/quickstart/update.md) ·
+  [diagnostics report](docs/quickstart/diagnostics.md)
 - **Guides:** [getting started](docs/guides/getting-started.md) ·
   [configuring a board](docs/guides/configuring.md) ·
   [motor buses: TTL, RS-485, CAN](docs/guides/interfaces.md) · [paired](docs/guides/paired.md) ·
