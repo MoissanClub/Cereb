@@ -1,6 +1,6 @@
 # Hardware
 
-[KiCad](https://www.kicad.org) sources for the Cereb carrier boards. Each board is its own KiCad project in its own folder (v3 is a specification so far); all boards share one symbol and footprint library.
+[KiCad](https://www.kicad.org) sources for the Cereb carrier boards. Each board is its own KiCad project in its own folder; all boards share one symbol and footprint library.
 
 Carrier v1 had no KiCad project: it was a breadboard or perfboard prototype, hand-soldered, with an ESP32-C3 module and a 74AHC126 bus buffer. Its schematic is in [`docs/boards.md`](../docs/boards.md) §2; its firmware builds were removed on 2026-11-29.
 
