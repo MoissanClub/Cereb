@@ -8,8 +8,8 @@ limitations").
 - **Paired mode with a CAN follower:** an SO-101 leader driving a PiPER, then DaMiao and
   RobStride arms (OpenArm, reBot), with no PC ("Later phases", Phase 3, below).
 - **Torque feedback in paired mode, on the leader:** turn the follower's load (already in its
-  50 Hz feedback) into torque limits on the leader's servos, as lerobot's `torque_feedback.py`
-  does, with no PC ([architecture.md](architecture.md) §4.1).
+  50 Hz feedback) into torque limits on the leader's servos, as lerobot's
+  `lerobot/teleoperators/torque_feedback.py` does, with no PC ([architecture.md](architecture.md) §4.1).
 - **Paired mode for the LEAP Hand** (16 Dynamixel joints).
 - **An emergency stop:** every node stops its arm at once, from a button or the PC. What "stop"
   means depends on the arm (hold, or torque off only where nothing falls); 0xFF is kept free for

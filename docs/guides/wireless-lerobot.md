@@ -1,18 +1,24 @@
 # Using lerobot over wireless
 
-lerobot (`lerobot-calibrate`, `lerobot-teleoperate`, ...) talks to wireless arms through
-`cereb-wireless-bridge` (`host/cereb/tools/wireless_serial_bridge.py`), which gives every node registered with the Hub its own serial
-port. lerobot needs no code changes.
+[lerobot](https://github.com/huggingface/lerobot) (`lerobot-calibrate`, `lerobot-teleoperate`,
+...) talks to wireless arms through `cereb-wireless-bridge`
+([wireless_serial_bridge.py](../../host/cereb/tools/wireless_serial_bridge.py)), which gives
+every node registered with the Hub its own serial port. lerobot needs no code changes.
+
+- **Needs the host tools:** [Install the host tools](getting-started.md#install-the-host-tools).
+- **lerobot version:** the calibration paths below are lerobot 0.5's (`so_leader`,
+  `so_follower`); older releases use `so101_leader` / `so101_follower`.
 
 **1. Configure the boards** ([configuring.md](configuring.md)):
 
-| Board | Device role | Mode | Pinned role | Arm type |
+| Board | Role | Mode / Hub mode | Arm role | Baud rate |
 |---|---|---|---|---|
-| Hub, USB to the PC | Hub | `bridge` | -- | -- |
-| Node on the leader arm | Node | `wireless` | Leader | SO-101 |
-| Node on the follower arm | Node | `wireless` | Follower | SO-101 |
+| Hub, USB to the PC | Hub | Bridge | -- | -- |
+| Node on the leader arm ([SO-101](https://github.com/TheRobotStudio/SO-ARM100)) | Node | Wireless | Leader | 1,000,000 |
+| Node on the follower arm | Node | Wireless | Follower | 1,000,000 |
 
-Nodes only need power once configured; their USB cable can be unplugged.
+- **Arm role** in wireless mode only names the PC link (`/tmp/cereb/leader-XXXX`).
+- **Nodes only need power** once configured; their USB cable can be unplugged.
 
 **2. Check that the nodes registered** (use the Hub's port):
 
@@ -61,19 +67,31 @@ Ctrl+C stops it. Each loop reads the leader and writes the follower through the 
 8-10ms per arm, so the loop rate is lower than over wired USB.
 
 **Reading the bridge output:** every 60s (and at exit) it prints one line per node, e.g.
-`node 0: 30173 relays, 140 retried (134 slow, 1 lost), 0 failed, 0 unconfirmed no-reply writes`.
+`node 0: 30173 relays, 140 retried (134 slow, 1 lost), 0 failed, 0 stale replies dropped;
+no-reply writes: ...`.
 - `retried`: a response took longer than 15ms, so the request was resent. `slow` responses
   turned up late; `lost` ones never arrived. Both are normal at low rates and invisible to
   lerobot.
 - `failed`: no response on any attempt. lerobot reports these as "There is no status
   packet!", and each one is also printed immediately.
-- `unconfirmed`: a broadcast write (e.g. lerobot-teleoperate's sync_write) whose acknowledgement never
-  came. lerobot expects no reply to these and sees no error; the next loop's write supersedes it.
+- `stale replies dropped`: a reply that came after lerobot had already sent its next request
+  (it gave up); passing it on would put every later reply one request behind.
+- `no-reply writes` (e.g. lerobot-teleoperate's sync_write): repeated writes are sent as a
+  `stream`, with no wait and no acknowledgement; one-off writes wait for the node's
+  acknowledgement, and `unconfirmed` counts those that never got one. lerobot expects no reply
+  to these and sees no error.
+- `relay error (no such node)`: the Hub has no node at that index (the node went quiet and
+  was forgotten, or the Hub rebooted). The bridge re-reads the Hub's node list at once; check
+  the node's power and range, and restart the bridge if the node comes back under a new
+  index.
 
-**Troubleshooting:** add `--verbose` to the bridge to log every request with its node,
-round-trip time and reply. "There is no status packet!" on every request usually means the
-arm's servo power is off. Test scripts that write Goal_Position (e.g. `test_sync_arm.py`)
-leave the servos' torque on: STS servos enable torque on any goal-position write. The bridge's
-timeouts are tuned to lerobot's ~50ms reply timeout and to how slowly servos
-answer EEPROM writes during calibration. Read history/bring-up-notes.md §6.5 ("Wireless mode with lerobot
-calibration") before changing them.
+**Troubleshooting:**
+- **`--verbose`** on the bridge logs every request with its node, round-trip time and reply.
+- **"There is no status packet!" on every request:** usually the arm's servo power is off.
+- **Torque stays on after a test script:** scripts that write Goal_Position (e.g.
+  [test_sync_arm.py](../../host/tests/hardware/test_sync_arm.py)) leave it on; STS servos
+  enable torque on any goal-position write.
+- **Bridge timeouts** are tuned to lerobot's ~50ms reply timeout and to how slowly servos
+  answer EEPROM writes during calibration. Read
+  [bring-up-notes.md §6.5](../history/bring-up-notes.md#65-one-firmware-image-validation-and-bring-up)
+  ("Wireless mode with lerobot calibration") before changing them.

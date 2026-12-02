@@ -1,6 +1,6 @@
 # Cereb v2 Carrier
 
-Universal robot-motor bridge: a 66 × 50 mm, 4-layer carrier board for a **Seeed XIAO ESP32-C3**.
+Universal robot-motor bridge: a 66 × 50 mm, 4-layer carrier board for a **Seeed XIAO ESP32-C3** (or a XIAO ESP32-C5).
 - **Motor buses:** 3-pin half-duplex TTL (Dynamixel / Feetech), RS-485 (Dynamixel -R) and CAN (DaMiao / RobStride XT30 2+2).
 - **Power:** 6–48 V input, 5 V synchronous buck, reverse-polarity and TVS protection, and fused, jumper-enabled motor power per bus.
 - **Mounting:** four M3 corner holes. The two on the motor-connector end match the Waveshare SO-101 mounting plate (37 mm pitch).
@@ -20,7 +20,7 @@ Paths are relative to this folder (`hardware/carrier-v2/`) unless noted.
 | `../lib/Cereb.kicad_sym` | Project symbols: XIAO ESP32-C3, 74AHC126, P-FET (G/D/S) |
 | `../lib/Cereb.pretty/` | Project footprints: XIAO hybrid THT/castellated (from Seeed OPL); XT30PW(2+2)-M and TS-1187A switch, drawn by `../lib/gen_footprints.py` |
 | `tools/` | Generator, routing and fabrication scripts (see below) |
-| `spec.md` | Specification (Rev B) |
+| [`spec.md`](spec.md) | Specification (Rev B) |
 | [`../placement.md`](../placement.md) | Placement and silkscreen rules used when laying out this board |
 
 Not tracked (see `.gitignore`):
@@ -30,14 +30,15 @@ Not tracked (see `.gitignore`):
 
 ## Requirements
 
-- **KiCad 10** (tested with 10.0.4): `kicad-cli` and KiCad's bundled Python (`pcbnew` API).
+- **[KiCad](https://www.kicad.org) 10** (tested with 10.0.4): `kicad-cli` and KiCad's bundled Python (`pcbnew` API).
 - `sexpdata` installed in KiCad's Python *and* your system Python:
   `/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 -m pip install sexpdata`
-- Routing scripts only: **Java** (e.g. `brew install openjdk`) and the **Freerouting 2.5.0** jar
-  (https://github.com/freerouting/freerouting/releases), passed via `FREEROUTING=/path/to/freerouting.jar`.
+- Routing scripts only: **Java** (e.g. `brew install openjdk`) and the
+  [Freerouting 2.5.0](https://github.com/freerouting/freerouting/releases) jar, passed via
+  `FREEROUTING=/path/to/freerouting.jar`.
 - Footprint import only: `easyeda2kicad` (`pip install easyeda2kicad`).
 
-## Producing fabrication files (JLCPCB)
+## Producing fabrication files ([JLCPCB](https://jlcpcb.com))
 
 Save and **close the board in KiCad**, then run:
 
@@ -45,10 +46,12 @@ Save and **close the board in KiCad**, then run:
 tools/make_fab.sh
 ```
 
+It runs KiCad from `/Applications/KiCad/KiCad.app` (macOS); set `KICAD_APP` if it is elsewhere.
+
 The script:
 1. refills the zones;
 2. runs DRC with schematic parity, and stops on any error;
-3. writes these files to `Cereb_v2_Carrier/fab/`:
+3. writes these files to `Cereb_v2_Carrier/fab/` (generated, not committed):
 
 | File | Upload to JLC as |
 |---|---|
@@ -70,7 +73,7 @@ The script:
 ## Editing workflow
 
 - **Layout:** edit `Cereb_v2_Carrier.kicad_pcb` directly in KiCad. Keep tracks off **In1** (the solid GND plane); In2 is the V_RAW pour.
-- **Schematic:** the schematic is generated from `tools/design.py` by `tools/gen_sch.py`, which defines parts, nets, footprints and LCSC codes. Edit `design.py`, run `python3 tools/gen_sch.py`, then in KiCad use **PCB Editor → Update PCB from Schematic (F8)**. This brings in changes without moving your placement.
+- **Schematic:** `tools/gen_sch.py` generates the schematic from `tools/design.py`, which defines parts, nets, footprints and LCSC codes. Edit `design.py`, run `python3 tools/gen_sch.py`, then in KiCad use **PCB Editor → Update PCB from Schematic (F8)**. This brings in changes without moving your placement.
   - If you edit the schematic in KiCad instead, `design.py` goes stale. Pick one source and stick with it.
 - **Do not run `tools/gen_pcb.py` on a hand-edited board.** It re-creates the placement from scratch and overwrites the layout.
 
@@ -84,6 +87,7 @@ The script:
 | `replace_blocks.py` | Re-place selected blocks on an existing board, keeping everything else locked |
 | `route.py`, `run_route.sh` | Freerouting autoroute flow (In1 kept as a solid GND plane) |
 | `fixups.py`, `in2_to_bottom.py`, `stitch.py` | Post-route: hand tracks, clearing In2, power pours, via arrays, GND stitching |
+| `finish.py` | Post-route: high-current pours (F.Cu + B.Cu) with via stitching near SMD power pads; silkscreen tidy |
 | `add_tps.py` | Add the bring-up test points TP1–TP11 |
 | `silk.py`, `silk2.py` | Silkscreen placers (`silk2.py clear`, then `silk2.py`) |
 | `swap_u4_fp.py` | One-off: U4 to the footprint without thermal vias, plus 0.3 mm exposed-pad vias |

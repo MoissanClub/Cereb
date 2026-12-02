@@ -8,10 +8,11 @@ with a Seeed XIAO or SuperMini ESP32-C3 plugged in: the prototype. Its firmware 
 (`esp32-c3-xiao`, `esp32-c3`) were removed on 2026-11-29. §2 stays as the design of the TTL
 stage, which carrier v2 keeps; the GPIO numbers in §2.3 are the prototype's. Carrier v2 is the
 first fabricated board (`cereb-carrier-v2-c3`, `cereb-carrier-v2-c5`). Pins per board are in
-`firmware/include/boards/`. KiCad sources for the Cereb carrier boards are in
-[`hardware/`](../hardware/README.md).
+[`firmware/include/boards/`](../firmware/include/boards/). KiCad sources for the Cereb carrier boards are in
+[`hardware/`](../hardware/README.md); carrier v2 (TTL, RS-485, CAN):
+[hardware/carrier-v2/README.md](../hardware/carrier-v2/README.md).
 
-## 2. Hardware Architecture & Electrical Schematic
+## 2. Hardware Architecture & Electrical Schematic (v1 prototype, historical)
 
 ### 2.1 Component Bill of Materials (BOM)
 * **MCU:** ESP32-C3 SuperMini / Mini (160 MHz 32-bit RISC-V, native USB CDC/JTAG, Wi-Fi 4, BLE 5.0, 4MB Flash).
@@ -97,7 +98,7 @@ uses, rather than a single always-on receiver.
 
 ### 6.7 Supported Boards and the Waveshare Bus Servo Driver HAT (A)
 
-Each board is one header in `firmware/include/boards/`, picked by the platformio env: bus
+Each board is one header in [`firmware/include/boards/`](../firmware/include/boards/), picked by the [PlatformIO](https://platformio.org/) env: bus
 TX/RX pins, the direction and RX-gate pins (or -1), status LED (or -1) and polarity, BOOT
 pin, whether `Serial` is native USB, and the board's identity (§6.6).
 
@@ -122,23 +123,17 @@ two-way copy. To check on the bench: bus release time at 1Mbaud and that nothing
 
 **Serial speed.** On the HAT the PC-side rate is real, so the firmware runs `Serial` at
 `CEREB_HOST_SERIAL_BAUD` (921600; host tools default to it, `--baud` overrides), and wired mode
-switches it to the motor baud rate, since lerobot and the motor SDKs open the port at that
+switches it to the motor baud rate, since [lerobot](https://github.com/huggingface/lerobot) and the motor SDKs open the port at that
 rate and the ESP32 can't see what rate the PC chose. The C3 boards ignore both.
 
-**Two cores.** The ESP-NOW receive callback runs in the WiFi task, in parallel with `loop()`
+**Two cores.** The [ESP-NOW](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/network/esp_now.html) receive callback runs in the WiFi task, in parallel with `loop()`
 on the ESP32 (and preempting it on the C3). `PairedMesh` and `HubClient` changed pairing and
-registration state from both sides, and a relayed torque-limit command did bus I/O from the
-callback. Now the callback only copies each packet, with its receive time, into a queue
+registration state from both sides, and a relayed torque-limit command (removed in 0.8.0) did
+bus I/O from the callback. Now the callback only copies each packet, with its receive time, into a queue
 (24 deep, drops counted in the node's `status` line); `PairedMesh::update()` handles them all
 from `loop()`. Heartbeat timing uses the callback's receive time, so queueing doesn't skew it.
 The Hub already worked this way.
 
-**C3 regression check, firmware 0.4.0** (XIAO boards, 2026-10-15): OTA from 0.3.0 on all three;
-paired mode 0 missed packets in 2 minutes, follower within 0.55; wireless 12,000 read-only
-sync_reads, 0 failed, 39 retried (0.32%; leader before: 0.45%), p50 7.1ms; wired 12,000
-sync_reads, 3 failed -- the same 3 with the previous firmware on the same leader node, so its
-wiring, not this change. Native packet tests, `compare_paired.py`, `compare_dxl_packets.py` and
-`compare_leap_crawl.py` (since removed) pass. The SuperMini and HAT images build; neither has run on hardware
-in this check.
+Older regression results (C3 boards, firmware 0.4.0, 2026-10-15): [history/measurements.md](history/measurements.md#c3-regression-check-firmware-040-2026-10-15).
 
 ---

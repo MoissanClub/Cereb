@@ -214,8 +214,8 @@ Arduino's `Serial`, which lost most packets; about 4-6 Mbit/s each way.
 ### 4.1 Torque feedback
 
 Not built. Torque feedback turns the follower's load into torque limits on the leader's servos, so
-the operator feels what the follower meets (lerobot's `torque_feedback.py`). The pieces are
-there: the follower's feedback already carries each joint's signed load at 50 Hz, and the
+the operator feels what the follower meets (lerobot's
+`lerobot/teleoperators/torque_feedback.py`). The pieces are there: the follower's feedback already carries each joint's signed load at 50 Hz, and the
 SO-101 arm can set per-joint torque limits (`PairedArm::setTorque()`). The planned design
 computes the limits on the leader itself, with no PC ([roadmap.md](roadmap.md)).
 

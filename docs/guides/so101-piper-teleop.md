@@ -1,19 +1,23 @@
 # Teleoperating a PiPER from an SO-101 leader
 
-An SO-101 leader arm drives an AgileX PiPER, both on wireless Cereb nodes through one Hub.
-`host/cereb/tools/so101_piper_teleop.py` reads the leader and commands the PiPER at 200 Hz from
-the PC. (Phase 3 on the [roadmap](../roadmap.md) moves this onto the nodes, with no PC.)
+An [SO-101](https://github.com/TheRobotStudio/SO-ARM100) leader arm drives an AgileX PiPER,
+both on wireless Cereb nodes through one Hub.
+[so101_piper_teleop.py](../../host/cereb/tools/so101_piper_teleop.py) reads the leader and
+commands the PiPER at 200 Hz from the PC. (Phase 3 on the [roadmap](../roadmap.md) moves this onto the nodes, with no PC.)
 
 Status (2026-10-30): tested against the fake PiPER (`cereb.tools.fake_piper`) with a pretend
 leader. **Not yet tried with a real leader or a real PiPER.**
 
-**1. The boards** ([configuring.md](configuring.md)), all in the same group:
+- **Needs:** Linux (SocketCAN; `slcan_up.sh` needs kernel 6.0+) and the host tools:
+  [Install the host tools](getting-started.md#install-the-host-tools).
 
-| Board | Device role | Mode | Motor bus |
-|---|---|---|---|
-| Hub, USB to the PC | Hub | `bridge` | -- |
-| Node on the SO-101 leader | Node | `wireless` | TTL (SO-101, pinned Leader) |
-| Node on the PiPER (J6 to the arm's CAN) | Node | `wireless` | CAN, 1 Mbit/s |
+**1. The boards** ([configuring.md](configuring.md)), all in the same **Group**:
+
+| Board | Role | Mode / Hub mode | Motor bus | Arm role |
+|---|---|---|---|---|
+| Hub, USB to the PC | Hub | Bridge | -- | -- |
+| Node on the SO-101 leader | Node | Wireless | TTL (Feetech, Dynamixel), Baud rate 1,000,000 | Leader |
+| Node on the PiPER (J6 to the arm's CAN: [can.md](can.md#1-wiring)) | Node | Wireless | CAN, CAN bit rate 1 Mbit/s | -- |
 
 A board drives one motor bus at a time, so the leader and the PiPER each need their own node.
 
@@ -23,12 +27,16 @@ A board drives one motor bus at a time, so the leader and the PiPER each need th
 cereb-wireless-bridge
 # [bridge] node_index=0 ... role=LEADER -> /dev/pts/3  (/tmp/cereb/leader-65E0)
 # [bridge] node_index=1 ... CAN         -> /dev/pts/4  (/tmp/cereb/can-BBA8)
-sudo tools/slcan_up.sh /tmp/cereb/can-BBA8 can_left    # in your own terminal
+sudo tools/slcan_up.sh /tmp/cereb/can-BBA8 can_left    # in your own terminal (needs a tty)
 ```
 
-**3. A Python environment** with lerobot (for the leader and its calibration), `piper_sdk` and
-`python-can`. The leader needs a lerobot calibration (`lerobot-calibrate`, e.g. id
-`leader_arm_1`).
+[slcan_up.sh](../../tools/slcan_up.sh) attaches the PTY as a SocketCAN interface (see
+[can.md](can.md#3b-wireless-start-the-bridge-attach-the-node)).
+
+**3. A Python environment** with [lerobot](https://github.com/huggingface/lerobot) (for the
+leader and its calibration), [piper_sdk](https://github.com/agilexrobotics/piper_sdk) (tested
+with 0.6.2) and `python-can`. The leader needs a lerobot calibration (`lerobot-calibrate`); the
+program reads id `leader_arm_1` unless you pass `--leader-id`.
 
 **4. Dry run: nothing is sent to the arm.** Each line shows what would be sent, with the PiPER's
 own joints underneath (read-only):
@@ -44,7 +52,8 @@ then:
 python -m cereb.tools.so101_piper_teleop --leader /tmp/cereb/leader-65E0 --piper can_left --align
 ```
 
-This sets each joint's offset in `~/.config/cereb/so101_piper.json`.
+This sets each joint's offset in `~/.config/cereb/so101_piper.json` (`--mapping` for another
+file) and marks it unconfirmed again.
 
 **6. Check every joint in the dry run.**
 - Move one leader joint at a time. The matching PiPER joint must change the same way the PiPER
@@ -77,6 +86,9 @@ python -m cereb.tools.so101_piper_teleop --leader /tmp/cereb/leader-65E0 --piper
 - **If the leader stops answering for 0.1 s:** commands stop and the PiPER holds. When the leader
   answers again, it ramps again from where the arm is. After 5 s it exits.
 
-**Trying it with no arms:** `--leader fake` moves a pretend leader. With the fake PiPER on another
-Cereb (`python -m cereb.tools.fake_piper PORT`), `--live` runs without a confirmed mapping.
-`--leader fake-stall` also goes silent for 2 s.
+**Trying it with no arms:**
+- `--leader fake` moves a pretend leader (no lerobot needed); `--leader fake-stall` also goes
+  silent for 2 s, 6 s in.
+- **Fake PiPER:** `python -m cereb.tools.fake_piper PORT` on a second Cereb in **wired** CAN
+  mode, its J6 wired to the PiPER node's J6. It reports firmware `S-VFAKE1`, and only for that
+  firmware does `--live` run without a confirmed mapping.

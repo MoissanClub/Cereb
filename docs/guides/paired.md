@@ -1,21 +1,24 @@
 # Paired mode (SO-101 leader → follower, no PC)
 
-Two nodes drive a leader and a follower SO-101 directly over ESP-NOW. A Hub is optional, and
+Two nodes drive a leader and a follower [SO-101](https://github.com/TheRobotStudio/SO-ARM100)
+directly over ESP-NOW. A Hub is optional, and
 only observes (`monitor` mode).
 
-**1. Calibrate both arms with lerobot first** (wired or wireless: [wired.md](wired.md), [wireless-lerobot.md](wireless-lerobot.md)). lerobot stores
+**1. Calibrate both arms with [lerobot](https://github.com/huggingface/lerobot) first** (wired
+or wireless: [wired.md](wired.md), [wireless-lerobot.md](wireless-lerobot.md)). lerobot stores
 each arm's calibration in that arm's own servos (`Min/Max_Position_Limit`), and each node reads
 it from there at boot. No calibration file goes on the node.
 
 **2. Configure the boards** (Configuration AP Mode dashboard):
 
-| Board | Device role | Mode | Pinned role | Arm type | Baud |
+| Board | Role | Mode / Hub mode | Arm role | Arm type | Baud rate |
 |---|---|---|---|---|---|
-| Node on the leader arm | Node | `paired` | Leader | SO-101 | 1,000,000 |
-| Node on the follower arm | Node | `paired` | Follower | SO-101 | 1,000,000 |
-| Hub (optional) | Hub | `monitor` | -- | -- | -- |
+| Node on the leader arm | Node | Paired | Leader | SO-101 arm | 1,000,000 |
+| Node on the follower arm | Node | Paired | Follower | SO-101 arm | 1,000,000 |
+| Hub (optional) | Hub | Monitor | -- | -- | -- |
 
-**3. Power them up.** The nodes pair within about a second:
+**3. Power them up.** The nodes pair within about a second (a bind that isn't confirmed
+within 3 s is dropped and discovery starts again):
 - **Leader:** torque off (move it by hand); streams its pose at 50Hz.
 - **Follower:** configured like lerobot's SO follower (position mode, P/I/D 16/0/32, gripper
   torque/current limits), holds its position with torque on, then **soft-starts**: it moves
@@ -28,7 +31,8 @@ Poses are sent lerobot-normalized (range mode: −100…100, gripper 0…100), s
 different calibrated ranges match, exactly like `lerobot-teleoperate`. The follower reports
 present position (normalized), signed load and signed speed per joint at 50Hz.
 
-**Watch it** without disturbing it (opening a node's USB serial port resets that node):
+**Watch it** without disturbing it (opening a node's USB serial port resets that node). Needs
+the host tools: [Install the host tools](getting-started.md#install-the-host-tools).
 
 ```bash
 cereb-paired-monitor   # --hub-port 47B0 if several boards are plugged in; leader vs follower per joint, load, speed, packet loss
