@@ -10,6 +10,14 @@ boards on different protocol versions don't talk to each other.
 
 ## Unreleased
 
+## 0.9.0 (2026-12-02)
+
+Boards as in 0.8.0: Cereb carrier v2 with a XIAO ESP32-C3 or C5 (`cereb-carrier-v2-c3`, `-c5`),
+Seeed Bus Servo Driver Board for XIAO with a XIAO ESP32-C3 or C5 (`seeed-bus-servo-xiao-c3`,
+`-c5`), Waveshare Bus Servo Driver HAT (A) (`ws-bus-servo-hat-a`). Protocol 4 (unchanged): boards
+on 0.6.0 to 0.9.0 work together. Tested on hardware: teach and replay and the LEAP Hand crawl from
+the dashboard, and paired mode, on a C3 and a C5 carrier with an SO-101.
+
 - Actions: **Teach and replay** for the SO-101. Record a motion moved by hand (torque off, 50
   poses a second, up to 30 s) into one of three slots kept on flash, then play it once or in a
   loop: the arm is set up like a paired follower, moves gently to the first pose, plays at the
