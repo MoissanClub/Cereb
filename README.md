@@ -70,6 +70,22 @@ before relying on it.
 A Hub needs no motor bus: a bare XIAO ESP32-C3 or C5 works, with the carrier image for its chip.
 Pins and details: [docs/boards.md](docs/boards.md).
 
+### Compared with a USB adapter
+
+A Cereb board takes the place of the USB adapter on each arm and keeps working as one in wired
+mode, so nothing changes for lerobot or your SDK. The same hardware also does:
+
+| | USB adapter (Waveshare Bus Servo Adapter, Feetech URT-1, ROBOTIS U2D2, CANable) | Cereb |
+|---|---|---|
+| Wired to the PC over USB | ✓ | ✓ ([wired mode](docs/quickstart/wired.md)) |
+| Wireless to the PC; the SDK still sees a serial port or CAN interface | — | ✓ ([wireless mode](docs/quickstart/wireless.md), one Hub per PC) |
+| Leader to follower teleop with no PC | — | ✓ ([paired mode](docs/quickstart/paired.md)) |
+| Bus scan, servo test, settings | PC app (Feetech FD, Dynamixel Wizard) | From a phone, no install ([Configuration Mode](docs/guides/configuring.md)) |
+| Ready-made actions: SO-101 teach and replay, LEAP Hand crawl | — | ✓ ([teach and replay](docs/quickstart/teach-replay.md), [crawl](docs/quickstart/leap-crawl.md)) |
+| Firmware update | USB, where possible | Over WiFi, or USB ([update](docs/quickstart/update.md)) |
+| TTL, RS-485 and CAN | One adapter per bus type | All three on the Cereb carrier |
+| Cost per arm (2026-12) | $5–47; CAN $19–235 | $10–23, plus $5–7 for a Hub |
+
 ## Documentation
 
 - **Quickstarts:** [wireless + lerobot](docs/quickstart/wireless.md) ·
