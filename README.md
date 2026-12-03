@@ -45,6 +45,10 @@ Every board drives TTL servos (Feetech, Dynamixel). The Cereb carrier also has R
 for arms such as the AgileX PiPER (wired and wireless so far, not paired:
 [motor buses](docs/guides/interfaces.md)).
 
+![The three motor buses: TTL (Feetech, Dynamixel; SO-101, LeKiwi, ALOHA, LEAP Hand), RS-485
+(Dynamixel -R, Unitree; ROBOTIS OP3) and CAN (DaMiao, RobStride, CyberGear; AgileX PiPER,
+OpenArm), all on one Cereb carrier, with CAN FD planned for v3](docs/images/motor-buses.svg)
+
 ## Status
 
 Cereb is young: it works on the robots below, on the bench. Check the guide for your setup

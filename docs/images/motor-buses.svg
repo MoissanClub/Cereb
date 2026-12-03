@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="850" viewBox="0 0 1200 850" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="1199" height="849" rx="16" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="40" y="58" font-size="28" font-weight="700" fill="#1f2328" text-anchor="start">Three motor buses run most robot arms, hands and legs</text>
+<text x="40" y="90" font-size="16" font-weight="400" fill="#59636e" text-anchor="start">Smart servos and actuators in hobby and research robots talk TTL, RS-485 or CAN. One Cereb carrier has all three.</text>
+<rect x="40.0" y="120" width="357.3333333333333" height="560" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
+<path d="M40.0 132 a12 12 0 0 1 12 -12 h333.3333333333333 a12 12 0 0 1 12 12 v68 h-357.3333333333333 z" fill="#0969da"/>
+<text x="60.0" y="162" font-size="26" font-weight="700" fill="#ffffff" text-anchor="start">TTL</text>
+<text x="377.3333333333333" y="156" font-size="13" font-weight="500" fill="#ffffff" text-anchor="end">one-wire, half duplex</text>
+<text x="377.3333333333333" y="176" font-size="13" font-weight="400" fill="#ffffff" text-anchor="end">1 Mbps typical, up to 4 Mbps</text>
+<text x="60.0" y="232" font-size="12" font-weight="700" fill="#59636e" text-anchor="start">MOTORS</text>
+<circle cx="66.0" cy="251" r="3.5" fill="#0969da"/>
+<text x="78.0" y="256" font-size="15" font-weight="500" fill="#1f2328" text-anchor="start">Feetech STS / SCS</text>
+<circle cx="66.0" cy="275" r="3.5" fill="#0969da"/>
+<text x="78.0" y="280" font-size="15" font-weight="500" fill="#1f2328" text-anchor="start">Dynamixel X -T, XL330, AX</text>
+<circle cx="66.0" cy="299" r="3.5" fill="#0969da"/>
+<text x="78.0" y="304" font-size="15" font-weight="500" fill="#1f2328" text-anchor="start">Waveshare ST</text>
+<text x="60.0" y="404" font-size="12" font-weight="700" fill="#59636e" text-anchor="start">ROBOTS</text>
+<rect x="60.0" y="418" width="61" height="28" rx="14" fill="#ddf4ff" stroke="#0969da"/>
+<text x="90.5" y="437" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">SO-101</text>
+<rect x="129.0" y="418" width="67" height="28" rx="14" fill="#ddf4ff" stroke="#0969da"/>
+<text x="162.5" y="437" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">LeKiwi</text>
+<rect x="204.0" y="418" width="87" height="28" rx="14" fill="#ddf4ff" stroke="#0969da"/>
+<text x="247.5" y="437" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">XLeRobot</text>
+<rect x="299.0" y="418" width="67" height="28" rx="14" fill="#ddf4ff" stroke="#0969da"/>
+<text x="332.5" y="437" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">ALOHA</text>
+<rect x="60.0" y="454" width="95" height="28" rx="14" fill="#ddf4ff" stroke="#0969da"/>
+<text x="107.5" y="473" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">TurtleBot3</text>
+<rect x="163.0" y="454" width="127" height="28" rx="14" fill="#ddf4ff" stroke="#0969da"/>
+<text x="226.5" y="473" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Open Duck Mini</text>
+<rect x="60.0" y="490" width="106" height="28" rx="14" fill="#ddf4ff" stroke="#0969da"/>
+<text x="113.0" y="509" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Reachy Mini</text>
+<rect x="174.0" y="490" width="153" height="28" rx="14" fill="#ddf4ff" stroke="#0969da"/>
+<text x="250.5" y="509" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">OpenManipulator-X</text>
+<rect x="60.0" y="526" width="53" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="86.5" y="545" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">Koch</text>
+<rect x="121.0" y="526" width="64" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="153.0" y="545" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">GELLO</text>
+<rect x="193.0" y="526" width="92" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="239.0" y="545" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">LEAP Hand</text>
+<rect x="60.0" y="562" width="112" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="116.0" y="581" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">Amazing Hand</text>
+<rect x="180.0" y="562" width="64" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="212.0" y="581" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">RoArm</text>
+<rect x="252.0" y="562" width="67" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="285.5" y="581" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">Bioloid</text>
+<text x="60.0" y="660" font-size="13" font-weight="500" fill="#0969da" text-anchor="start">✓ Tested with Cereb: SO-101, LEAP Hand</text>
+<rect x="421.3333333333333" y="120" width="357.3333333333333" height="560" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
+<path d="M421.3333333333333 132 a12 12 0 0 1 12 -12 h333.3333333333333 a12 12 0 0 1 12 12 v68 h-357.3333333333333 z" fill="#8250df"/>
+<text x="441.3333333333333" y="162" font-size="26" font-weight="700" fill="#ffffff" text-anchor="start">RS-485</text>
+<text x="758.6666666666666" y="156" font-size="13" font-weight="500" fill="#ffffff" text-anchor="end">differential, half duplex</text>
+<text x="758.6666666666666" y="176" font-size="13" font-weight="400" fill="#ffffff" text-anchor="end">1 to 10 Mbps</text>
+<text x="441.3333333333333" y="232" font-size="12" font-weight="700" fill="#59636e" text-anchor="start">MOTORS</text>
+<circle cx="447.3333333333333" cy="251" r="3.5" fill="#8250df"/>
+<text x="459.3333333333333" y="256" font-size="15" font-weight="500" fill="#1f2328" text-anchor="start">Dynamixel X -R, P, Y</text>
+<circle cx="447.3333333333333" cy="275" r="3.5" fill="#8250df"/>
+<text x="459.3333333333333" y="280" font-size="15" font-weight="500" fill="#1f2328" text-anchor="start">Unitree GO-M8010, A1</text>
+<circle cx="447.3333333333333" cy="299" r="3.5" fill="#8250df"/>
+<text x="459.3333333333333" y="304" font-size="15" font-weight="500" fill="#1f2328" text-anchor="start">Feetech SMS</text>
+<text x="441.3333333333333" y="404" font-size="12" font-weight="700" fill="#59636e" text-anchor="start">ROBOTS</text>
+<rect x="441.3333333333333" y="418" width="112" height="28" rx="14" fill="#fbefff" stroke="#8250df"/>
+<text x="497.3333333333333" y="437" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">ROBOTIS OP3</text>
+<rect x="441.3333333333333" y="454" width="206" height="28" rx="14" fill="#fbefff" stroke="#8250df"/>
+<text x="544.3333333333333" y="473" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Unitree-motor quadrupeds</text>
+<rect x="441.3333333333333" y="490" width="180" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="531.3333333333333" y="509" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">OpenMANIPULATOR-P / Y</text>
+<rect x="441.3333333333333" y="526" width="141" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="511.8333333333333" y="545" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">RH-P12-RN gripper</text>
+<rect x="590.3333333333333" y="526" width="150" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="665.3333333333333" y="545" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">Dynamixel -R builds</text>
+<text x="441.3333333333333" y="660" font-size="13" font-weight="500" fill="#8250df" text-anchor="start">✓ Tested with Cereb: board to board</text>
+<rect x="802.6666666666666" y="120" width="357.3333333333333" height="560" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
+<path d="M802.6666666666666 132 a12 12 0 0 1 12 -12 h333.3333333333333 a12 12 0 0 1 12 12 v68 h-357.3333333333333 z" fill="#1a7f37"/>
+<text x="822.6666666666666" y="162" font-size="26" font-weight="700" fill="#ffffff" text-anchor="start">CAN</text>
+<text x="1140.0" y="156" font-size="13" font-weight="500" fill="#ffffff" text-anchor="end">classic CAN 2.0, CAN FD on v3</text>
+<text x="1140.0" y="176" font-size="13" font-weight="400" fill="#ffffff" text-anchor="end">1 Mbit/s; FD up to 5 Mbit/s</text>
+<text x="822.6666666666666" y="232" font-size="12" font-weight="700" fill="#59636e" text-anchor="start">MOTORS</text>
+<circle cx="828.6666666666666" cy="251" r="3.5" fill="#1a7f37"/>
+<text x="840.6666666666666" y="256" font-size="15" font-weight="500" fill="#1f2328" text-anchor="start">DaMiao</text>
+<circle cx="828.6666666666666" cy="275" r="3.5" fill="#1a7f37"/>
+<text x="840.6666666666666" y="280" font-size="15" font-weight="500" fill="#1f2328" text-anchor="start">RobStride</text>
+<circle cx="828.6666666666666" cy="299" r="3.5" fill="#1a7f37"/>
+<text x="840.6666666666666" y="304" font-size="15" font-weight="500" fill="#1f2328" text-anchor="start">Xiaomi CyberGear</text>
+<circle cx="828.6666666666666" cy="323" r="3.5" fill="#1a7f37"/>
+<text x="840.6666666666666" y="328" font-size="15" font-weight="500" fill="#1f2328" text-anchor="start">CubeMars AK</text>
+<circle cx="828.6666666666666" cy="347" r="3.5" fill="#1a7f37"/>
+<text x="840.6666666666666" y="352" font-size="15" font-weight="500" fill="#1f2328" text-anchor="start">MyActuator RMD</text>
+<circle cx="828.6666666666666" cy="371" r="3.5" fill="none" stroke="#1a7f37" stroke-dasharray="2 2"/>
+<text x="840.6666666666666" y="376" font-size="15" font-weight="500" fill="#59636e" text-anchor="start">mjbots moteus (FD only)</text>
+<text x="822.6666666666666" y="404" font-size="12" font-weight="700" fill="#59636e" text-anchor="start">ROBOTS</text>
+<rect x="822.6666666666666" y="418" width="110" height="28" rx="14" fill="#dafbe1" stroke="#1a7f37"/>
+<text x="877.6666666666666" y="437" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">AgileX PiPER</text>
+<rect x="940.6666666666666" y="418" width="84" height="28" rx="14" fill="#dafbe1" stroke="#1a7f37"/>
+<text x="982.6666666666666" y="437" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">OpenArm</text>
+<rect x="822.6666666666666" y="454" width="161" height="28" rx="14" fill="#dafbe1" stroke="#1a7f37"/>
+<text x="903.1666666666666" y="473" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Mini Cheetah clones</text>
+<rect x="991.6666666666666" y="454" width="112" height="28" rx="14" fill="#dafbe1" stroke="#1a7f37"/>
+<text x="1047.6666666666665" y="473" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Dummy Robot</text>
+<rect x="822.6666666666666" y="490" width="102" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="873.6666666666666" y="509" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">Seeed reBot</text>
+<rect x="932.6666666666666" y="490" width="97" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="981.1666666666666" y="509" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">ARX X5 / L5</text>
+<rect x="822.6666666666666" y="526" width="178" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="911.6666666666666" y="545" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">Berkeley Humanoid Lite</text>
+<rect x="822.6666666666666" y="562" width="134" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="889.6666666666666" y="581" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">Stanford Pupper</text>
+<rect x="964.6666666666666" y="562" width="161" height="28" rx="14" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="1045.1666666666665" y="581" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">CyberGear hexapods</text>
+<rect x="822.6666666666666" y="598" width="151" height="28" rx="14" fill="none" stroke="#1a7f37" stroke-dasharray="4 3"/>
+<text x="898.1666666666666" y="617" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">OpenArm on CAN FD</text>
+<rect x="981.6666666666666" y="598" width="115" height="28" rx="14" fill="none" stroke="#1a7f37" stroke-dasharray="4 3"/>
+<text x="1039.1666666666665" y="617" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">mjbots robots</text>
+<text x="822.6666666666666" y="660" font-size="13" font-weight="500" fill="#1a7f37" text-anchor="start">✓ Tested with Cereb: AgileX PiPER</text>
+<line x1="218.66666666666666" y1="680" x2="218.66666666666666" y2="702" stroke="#0969da" stroke-width="3"/>
+<line x1="600.0" y1="680" x2="600.0" y2="702" stroke="#8250df" stroke-width="3"/>
+<line x1="981.3333333333333" y1="680" x2="981.3333333333333" y2="702" stroke="#1a7f37" stroke-width="3"/>
+<rect x="40" y="702" width="1120" height="56" rx="12" fill="#1f2328"/>
+<text x="64" y="737" font-size="20" font-weight="700" fill="#ffffff" text-anchor="start">Cereb carrier</text>
+<text x="225" y="737" font-size="16" font-weight="500" fill="#ffffff" text-anchor="start">TTL  ·  RS-485  ·  CAN on v2;  CAN FD on v3 (planned)</text>
+<text x="1136" y="737" font-size="16" font-weight="400" fill="#c9d1d9" text-anchor="end">wired, wireless or paired</text>
+<rect x="40" y="780" width="26" height="18" rx="9" fill="#ddf4ff" stroke="#0969da"/>
+<text x="74" y="794" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Outlined: large communities (thousands of builders or units sold)</text>
+<rect x="490" y="780" width="26" height="18" rx="9" fill="none" stroke="#1a7f37" stroke-dasharray="4 3"/>
+<text x="524" y="794" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Dashed: needs CAN FD (v3)</text>
+<text x="1160" y="794" font-size="13" font-weight="400" fill="#59636e" text-anchor="end">Not covered: EtherCAT, step/dir steppers, PWM servos</text>
+</svg>
