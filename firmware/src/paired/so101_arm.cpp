@@ -90,7 +90,7 @@ bool So101Arm::readCalibration(bool verbose) {
   if (!syncRead(kAddrMinPositionLimit, 4, data, reply, sizeof(reply))) {
     if (verbose) {
       diag::event("SO-101: no answer reading the calibration from servos 1-6");
-      Log.println("[paired_arm] SO-101: no answer reading Min/Max_Position_Limit from servos 1-6 "
+      Log.println("[so101] no answer reading Min/Max_Position_Limit from servos 1-6 "
                    "-- check servo power, wiring and baud rate (SO-101: 1,000,000)");
     }
     return false;
@@ -101,14 +101,14 @@ bool So101Arm::readCalibration(bool verbose) {
     cal_[j].range_max = data[j][2] | (data[j][3] << 8);
     if (!arm_calibration::isCalibrated(cal_[j], j == kWristRoll)) {
       if (verbose)
-        Log.printf("[paired_arm] SO-101 servo %u range %ld..%ld looks uncalibrated -- run "
+        Log.printf("[so101] servo %u range %ld..%ld looks uncalibrated -- run "
                     "lerobot-calibrate for this arm first\n", kIds[j],
                     static_cast<long>(cal_[j].range_min), static_cast<long>(cal_[j].range_max));
       ok = false;
     }
   }
   if (ok) {
-    Log.print("[paired_arm] SO-101 calibration (from servos):");
+    Log.print("[so101] calibration (from servos):");
     for (uint8_t j = 0; j < kJoints; j++) {
       Log.printf(" %u:[%ld,%ld]", kIds[j], static_cast<long>(cal_[j].range_min),
                     static_cast<long>(cal_[j].range_max));
@@ -131,7 +131,7 @@ bool So101Arm::readPresentTicks(int32_t out_ticks[]) {
 bool So101Arm::makePassive() {
   if (!ready_) return false;
   syncWriteAll(kAddrTorqueEnable, 1, 0);
-  Log.println("[paired_arm] leader: torque off (move the arm by hand)");
+  Log.println("[so101] torque off (move the arm by hand)");
   return true;
 }
 
@@ -168,7 +168,7 @@ bool So101Arm::engage() {
   // Goal = present position before torque comes on, so nothing jumps.
   int32_t ticks[kJoints];
   if (!readPresentTicks(ticks)) {
-    Log.println("[paired_arm] follower: couldn't read positions -- torque left off");
+    Log.println("[so101] couldn't read positions -- torque left off");
     return false;
   }
   uint16_t goals[kJoints];
@@ -180,8 +180,8 @@ bool So101Arm::engage() {
   syncWriteAll(kAddrTorqueEnable, 1, 1);  // lerobot enable_torque(): torque on, then EEPROM locked
   syncWriteAll(kAddrLock, 1, 1);
   soft_start_ = true;
-  Log.println("[paired_arm] follower: configured like lerobot, holding position, torque on -- "
-                 "soft start toward the leader");
+  Log.println("[so101] configured like lerobot's follower, holding position, torque on -- "
+                 "soft start toward the target");
   return true;
 }
 
@@ -208,7 +208,7 @@ bool So101Arm::writeGoal(const float normalized[]) {
   syncWrite(kAddrGoalPosition, 2, goals);
   if (soft_start_ && caught_up) {
     soft_start_ = false;
-    Log.println("[paired_arm] follower: caught up with the leader -- tracking");
+    Log.println("[so101] soft start done, on target -- tracking");
   }
   return true;
 }
@@ -244,9 +244,9 @@ void So101Arm::printCheck() {
   uint8_t reply[kJoints * 7];
   const uint8_t *torque[kJoints];
   bool have_torque = syncRead(kAddrTorqueEnable, 1, torque, reply, sizeof(reply));
-  Log.printf("[paired_arm] SO-101 check (%s):\n", ready_ ? "calibration OK" : "NOT READY");
+  Log.printf("[so101] check (%s):\n", ready_ ? "calibration OK" : "NOT READY");
   for (uint8_t j = 0; j < kJoints; j++) {
-    Log.printf("[paired_arm]   id %u %-13s range [%4ld,%4ld]", kIds[j], kNames[j],
+    Log.printf("[so101]   id %u %-13s range [%4ld,%4ld]", kIds[j], kNames[j],
                   static_cast<long>(cal_[j].range_min), static_cast<long>(cal_[j].range_max));
     if (have_pos) {
       Log.printf("  pos %4ld (%7.2f)", static_cast<long>(ticks[j]),
