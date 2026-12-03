@@ -46,11 +46,14 @@ struct Action {
   const char *name;
   uint32_t baud;      // the robot's bus rate: an action brings its own, whatever Setup says
   bool synchronized;
+  const char *panel;  // run by another module with its own controls on the page (nullptr: here)
 };
 constexpr uint32_t kLeapBaud = 4000000;
 constexpr Action kActions[] = {
-    {"LEAP_CRAWL", "LEAP_HAND", "LEAP Hand", "Crawl, legs together", kLeapBaud, true},
-    {"LEAP_CRAWL_WAVE", "LEAP_HAND", "LEAP Hand", "Crawl, one leg at a time", kLeapBaud, false},
+    {"LEAP_CRAWL", "LEAP_HAND", "LEAP Hand", "Crawl, legs together", kLeapBaud, true, nullptr},
+    {"LEAP_CRAWL_WAVE", "LEAP_HAND", "LEAP Hand", "Crawl, one leg at a time", kLeapBaud, false, nullptr},
+    // motor/teach_replay.h, /api/teach
+    {"SO101_TEACH", "SO101_ARM", "SO-101 arm", "Teach and replay", 1000000, false, "teach"},
 };
 
 enum class State : uint8_t { kIdle, kRamp, kCrawl, kStand, kHolding, kError };
@@ -211,6 +214,7 @@ String start(const char *id, const char *arm, bool rs485, bool watched) {
   const Action *a = findAction(id);
   if (!a) return String("no action ") + id;
   if (arm && strcmp(arm, a->arm) != 0) return String("this action is for the ") + a->robot;
+  if (a->panel) return String(a->name) + " has its own controls (/api/teach)";
   if (running()) return "an action is running; stop it first";
   if (g_open && g_state == State::kHolding) {  // already set up and holding: just go again
     g_action = a;
@@ -376,6 +380,7 @@ String handleJson(const String &body) {
     o["arm"] = a.arm;
     o["robot"] = a.robot;
     o["name"] = a.name;
+    if (a.panel) o["panel"] = a.panel;
   }
   stateInto(doc);
   if (!err.isEmpty()) doc["error"] = err;

@@ -13,6 +13,7 @@
 #include "motor/rs485_check.h"
 #include "motor/piper_watch.h"
 #include "motor/action_tool.h"
+#include "motor/teach_replay.h"
 #include "motor/servo_tool.h"
 #include "motor/uart_bus.h"
 #include "ota.h"
@@ -44,6 +45,9 @@ void WebGateway::begin() {
   server_.on("/api/rs485_selftest", HTTP_POST, [this]() { handleRs485SelfTest(); });
   server_.on("/api/servo", HTTP_POST, [this]() { handleServo(); });
   server_.on("/api/action", HTTP_POST, [this]() { handleAction(); });
+  server_.on("/api/teach", HTTP_POST, [this]() { handleTeach(); });
+  server_.on("/api/teach/csv", HTTP_GET, [this]() { handleTeachCsv(); });
+  server_.on("/api/teach/csv", HTTP_POST, [this]() { handleTeachUploadDone(); }, [this]() { handleTeachUpload(); });
   server_.on("/api/reboot", HTTP_POST, [this]() { handleReboot(); });
   server_.on("/api/ota", HTTP_POST, [this]() { handleOtaDone(); }, [this]() { handleOtaUpload(); });
 }
@@ -93,6 +97,7 @@ void WebGateway::update() {
   server_.handleClient();
   servo_tool::update();
   action_tool::update();
+  teach_replay::update();
   piper_watch::update();
 }
 
@@ -239,20 +244,36 @@ void WebGateway::handleCanListen() {
   server_.send(200, "application/json", json);
 }
 
-// The servo test (motor/servo_tool.h) and the Actions (motor/action_tool.h) hold the bus UART
-// while open; the scan and the RS-485 check restart it. Torque on stays put (409); torque off is
-// closed.
+namespace {
+// The tools that open the motor bus -- the servo test (motor/servo_tool.h), the LEAP Hand actions
+// (motor/action_tool.h), teach and replay (motor/teach_replay.h) -- one at a time. One that is
+// holding (torque on, or running) keeps the bus and the others are refused with the reason; one
+// that isn't is closed before another starts. `except`: the tool asking.
+enum class BusTool { kNone, kServo, kAction, kTeach };
+const char *takeBus(BusTool except) {
+  if (except != BusTool::kServo && servo_tool::holding()) return "a servo test is holding; release it first";
+  if (except != BusTool::kAction && action_tool::holding()) return "an action is holding the hand; relax it first";
+  if (except != BusTool::kTeach && teach_replay::holding()) return "teach and replay has the arm; stop or relax it first";
+  if (except != BusTool::kServo) servo_tool::release();
+  if (except != BusTool::kAction) action_tool::release();
+  if (except != BusTool::kTeach) teach_replay::release();
+  return nullptr;
+}
+// True if a request's JSON body names one of `keys` (a command, not just a status query).
+bool hasCommand(const String &body, std::initializer_list<const char *> keys) {
+  for (const char *k : keys)
+    if (body.indexOf(String("\"") + k + "\"") >= 0) return true;
+  return false;
+}
+String busError(const char *reason) { return String("{\"ok\":false,\"error\":\"") + reason + "\"}"; }
+}  // namespace
+
+// The scan and the RS-485 check restart the bus UART: refused (409) while a tool holds it.
 bool WebGateway::freeMotorBus() {
-  if (servo_tool::holding()) {
-    server_.send(409, "application/json", "{\"error\":\"a servo is holding; release it first\"}");
+  if (const char *reason = takeBus(BusTool::kNone)) {
+    server_.send(409, "application/json", String("{\"error\":\"") + reason + "\"}");
     return false;
   }
-  if (action_tool::holding()) {
-    server_.send(409, "application/json", "{\"error\":\"an action is holding the hand; relax it first\"}");
-    return false;
-  }
-  servo_tool::release();
-  action_tool::release();
   return true;
 }
 
@@ -261,6 +282,7 @@ bool WebGateway::freeMotorBus() {
 void WebGateway::handleReboot() {
   servo_tool::release();
   action_tool::release();
+  teach_replay::release();
   Log.println("[web_gateway] reboot requested, settings unchanged");
   server_.send(200, "application/json", "{\"rebooting\":true}");
   // As in handleOtaDone(): close the connection and give the radio time to get the reply out.
@@ -276,23 +298,78 @@ void WebGateway::handlePiper() {
 
 void WebGateway::handleServo() {
   server_.sendHeader("Cache-Control", "no-store");
-  if (action_tool::holding()) {
-    server_.send(200, "application/json", "{\"ok\":false,\"error\":\"an action is holding the hand; relax it first\"}");
+  if (const char *reason = takeBus(BusTool::kServo)) {
+    server_.send(200, "application/json", busError(reason));
     return;
   }
-  action_tool::release();
   server_.send(200, "application/json", servo_tool::handleJson(server_.arg("plain")));
 }
 
-// One bus user at a time: a servo test holding torque keeps it; one with torque off is closed.
 void WebGateway::handleAction() {
   server_.sendHeader("Cache-Control", "no-store");
-  if (servo_tool::holding()) {
-    server_.send(200, "application/json", "{\"ok\":false,\"error\":\"a servo test is holding; release it first\"}");
-    return;
+  const String body = server_.arg("plain");
+  // A status query ({}) leaves the bus to whoever has it; a command takes it.
+  if (hasCommand(body, {"start", "check"})) {
+    if (const char *reason = takeBus(BusTool::kAction)) {
+      server_.send(200, "application/json", busError(reason));
+      return;
+    }
   }
-  servo_tool::release();
-  server_.send(200, "application/json", action_tool::handleJson(server_.arg("plain")));
+  server_.send(200, "application/json", action_tool::handleJson(body));
+}
+
+void WebGateway::handleTeach() {
+  server_.sendHeader("Cache-Control", "no-store");
+  const String body = server_.arg("plain");
+  if (hasCommand(body, {"record", "play"})) {
+    if (const char *reason = takeBus(BusTool::kTeach)) {
+      server_.send(200, "application/json", busError(reason));
+      return;
+    }
+  }
+  server_.send(200, "application/json", teach_replay::handleJson(body));
+}
+
+// A slot as CSV, sent in pieces as it's formatted (a 30 s recording is about 60 KB of text).
+void WebGateway::handleTeachCsv() {
+  int slot = server_.arg("slot").toInt();
+  struct Out {
+    WebServer *server;
+    String buf;
+  } out{&server_, String()};
+  bool started = false;
+  auto emit = [](const char *text, void *ctx) {
+    Out *o = static_cast<Out *>(ctx);
+    o->buf += text;
+    if (o->buf.length() > 1024) {
+      o->server->sendContent(o->buf);
+      o->buf = "";
+    }
+  };
+  server_.sendHeader("Cache-Control", "no-store");
+  server_.sendHeader("Content-Disposition", "attachment; filename=\"cereb-teach-" + String(slot) + ".csv\"");
+  server_.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  server_.send(200, "text/csv", "");
+  started = teach_replay::csv(slot, emit, &out);
+  if (!started) out.buf = "# recording " + String(slot) + " is empty\n";
+  if (out.buf.length()) server_.sendContent(out.buf);
+  server_.sendContent("");  // end of the chunked reply
+}
+
+void WebGateway::handleTeachUpload() {
+  HTTPUpload &up = server_.upload();
+  if (up.status == UPLOAD_FILE_START) {
+    const char *reason = takeBus(BusTool::kTeach);
+    teach_replay::uploadBegin(reason ? 0 : server_.arg("slot").toInt());
+  } else if (up.status == UPLOAD_FILE_WRITE) {
+    teach_replay::uploadChunk(up.buf, up.currentSize);
+  }
+}
+
+void WebGateway::handleTeachUploadDone() {
+  String err = teach_replay::uploadEnd();
+  server_.sendHeader("Cache-Control", "no-store");
+  server_.send(200, "application/json", err.isEmpty() ? String("{\"ok\":true}") : busError(err.c_str()));
 }
 
 void WebGateway::handleRs485SelfTest() {
@@ -460,6 +537,7 @@ void WebGateway::handleSettingsPost() {
   diag::loop();  // write it before the restart
   servo_tool::release();  // Run Mode starts from the servo's own settings, torque off
   action_tool::release();
+  teach_replay::release();
   server_.send(200, "application/json", "{\"saved\":true,\"rebooting\":true}");
   // As in handleOtaDone(): close the connection and give the radio time to get the reply out;
   // with only delay(200) the reply was lost about once in 20 saves (the save itself held).
@@ -613,6 +691,7 @@ void WebGateway::handleOtaDone() {
   diag::loop();
   servo_tool::release();
   action_tool::release();
+  teach_replay::release();
   server_.send(200, "text/plain", "updated (" + String(ota_bytes_) + " bytes), rebooting...");
   // send() only hands the reply to the TCP stack; close the connection and give the radio
   // time to get it out before the restart cuts it off (the reply was seen lost otherwise).

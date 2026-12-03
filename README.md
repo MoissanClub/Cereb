@@ -36,6 +36,7 @@ runs the same firmware: what it does is a setting, chosen on the board's own web
 | **Drive a follower arm from a leader arm, no PC** | a node per arm | [Quickstart](docs/quickstart/paired.md) |
 | **Use a board as a USB servo adapter** (instead of a U2D2 or URT-1) | one node | [Quickstart](docs/quickstart/wired.md) |
 | **Use the Hub as your PC's WiFi** | one Hub | [Quickstart](docs/quickstart/pc-wifi.md) |
+| **Teach an SO-101 a motion** by hand, then play it back | one node | [Quickstart](docs/quickstart/teach-replay.md) |
 | **Make a LEAP Hand crawl**, started from your phone | one node | [Quickstart](docs/quickstart/leap-crawl.md) |
 | **Update the firmware** | | [Quickstart](docs/quickstart/update.md) |
 | **Something went wrong:** get a diagnostics report | | [Quickstart](docs/quickstart/diagnostics.md) |
@@ -69,12 +70,28 @@ before relying on it.
 A Hub needs no motor bus: a bare XIAO ESP32-C3 or C5 works, with the carrier image for its chip.
 Pins and details: [docs/boards.md](docs/boards.md).
 
+### Compared with a USB adapter
+
+A Cereb board takes the place of the USB adapter on each arm and keeps working as one in wired
+mode, so nothing changes for lerobot or your SDK. The same hardware also does:
+
+| | USB adapter (Waveshare Bus Servo Adapter, Feetech URT-1, ROBOTIS U2D2, CANable) | Cereb |
+|---|---|---|
+| Wired to the PC over USB | ✓ | ✓ ([wired mode](docs/quickstart/wired.md)) |
+| Wireless to the PC; the SDK still sees a serial port or CAN interface | — | ✓ ([wireless mode](docs/quickstart/wireless.md), one Hub per PC) |
+| Leader to follower teleop with no PC | — | ✓ ([paired mode](docs/quickstart/paired.md)) |
+| Bus scan, servo test, settings | PC app (Feetech FD, Dynamixel Wizard) | From a phone, no install ([Configuration Mode](docs/guides/configuring.md)) |
+| Ready-made actions: SO-101 teach and replay, LEAP Hand crawl | — | ✓ ([teach and replay](docs/quickstart/teach-replay.md), [crawl](docs/quickstart/leap-crawl.md)) |
+| Firmware update | USB, where possible | Over WiFi, or USB ([update](docs/quickstart/update.md)) |
+| TTL, RS-485 and CAN | One adapter per bus type | All three on the Cereb carrier |
+| Cost per arm (2026-12) | $5–47; CAN $19–235 | $10–23, plus $5–7 for a Hub |
+
 ## Documentation
 
 - **Quickstarts:** [wireless + lerobot](docs/quickstart/wireless.md) ·
   [leader → follower, no PC](docs/quickstart/paired.md) ·
   [USB servo adapter](docs/quickstart/wired.md) · [the Hub as the PC's WiFi](docs/quickstart/pc-wifi.md) ·
-  [LEAP Hand crawl](docs/quickstart/leap-crawl.md) · [updating the firmware](docs/quickstart/update.md) ·
+  [SO-101 teach and replay](docs/quickstart/teach-replay.md) · [LEAP Hand crawl](docs/quickstart/leap-crawl.md) · [updating the firmware](docs/quickstart/update.md) ·
   [diagnostics report](docs/quickstart/diagnostics.md)
 - **Guides:** [getting started](docs/guides/getting-started.md) ·
   [configuring a board](docs/guides/configuring.md) ·

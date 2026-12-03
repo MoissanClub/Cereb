@@ -48,6 +48,10 @@ class WebGateway {
   void handlePiper();    // motor/piper_watch.h: a PiPER's feedback, receive only
   void handleServo();    // motor/servo_tool.h: one servo's readings, torque and goal
   void handleAction();   // motor/action_tool.h: built-in actions (the LEAP Hand crawl)
+  void handleTeach();    // motor/teach_replay.h: SO-101 teach and replay
+  void handleTeachCsv();         // GET /api/teach/csv?slot=N: a recording as CSV
+  void handleTeachUpload();      // POST /api/teach/csv?slot=N: a CSV file, in pieces
+  void handleTeachUploadDone();
   bool freeMotorBus();   // false (409 sent) while the servo test holds a servo
   void handleRs485SelfTest();  // motor/rs485_check.h: loopback at every baud rate, ~0.1 s
   uint32_t requestedCanBitrate();

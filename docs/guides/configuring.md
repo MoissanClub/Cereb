@@ -189,8 +189,9 @@ or `{"ok":false,"error":"..."}`.
 robot. Steps for people: [quickstart](../quickstart/leap-crawl.md).
 
 - **Each action is for one robot:** the card lists only those for the **Robot** picked on
-  Setup (no need to save it first), and the board refuses a start for another one. With
-  **SO-101 arm** or **Other** picked it says there are none yet.
+  Setup (no need to save it first), and the board refuses a start for another one: the LEAP
+  Hand crawl below, the SO-101's [teach and replay](#teach-and-replay-so-101); none yet for
+  **Other**.
 
 - **The actions:** the LEAP Hand crawl, in two gaits. Index, Middle and Ring are the legs, the
   thumb a kickstand.
@@ -233,6 +234,49 @@ do the rest; `"motor_bus":"RS485"` runs it on RS-485.
 On USB serial in Configuration Mode: `action crawl`, `action wave`, `action stop`,
 `action relax`, `action check` and `action status`. A run started there isn't stopped when the
 dashboard goes away.
+
+### Teach and replay (SO-101)
+
+<img src="../images/dashboard-tools-teach.png" width="240" alt="Tools tab: Actions, teach and replay, playing">
+
+With **Robot** set to **SO-101 arm**, **Teach and replay** records a motion moved by hand and
+plays it back. Steps for people: [quickstart](../quickstart/teach-replay.md).
+
+- **Record:** torque goes off on all six joints, and the pose is read 50 times a second until
+  **Stop**, or 30 s. It goes into the chosen slot, **Recording 1-3**, kept on the board's flash
+  (LittleFS, `/teach/N.bin`, about 18 KB each) through reboots and power cuts.
+- **Play** or **Loop:**
+  1. The arm is set up like lerobot's SO follower (position mode, P/I/D 16/0/32, the gripper's
+     torque and current limits; the same as a paired follower). Each goal is set to where the
+     joint is before torque comes on.
+  2. It moves to the recording's first pose at the follower's soft-start speed (at most about
+     88 deg/s).
+  3. It plays the motion at the recorded speed and holds the last pose. **Loop** goes back to
+     the first pose the same way, and again.
+- **Poses are lerobot-normalized** (each joint -100..100, the gripper 0..100, from the arm's
+  own calibration), so a recording plays on another calibrated SO-101 too: download it from one
+  board, upload it on the other.
+- **Needs the arm calibrated with lerobot** (the ranges in the servos' position limits) and IDs
+  1-6. It runs at 1,000,000 baud, whatever Setup's Baud rate says.
+- **Stop** ends a recording (it's saved) or a replay (the arm holds where it is). **Relax**
+  turns torque off (the page asks first: a raised arm drops). If the page stops for 1.5 s, it
+  stops the same way; leaving Configuration Mode turns torque off.
+- **Leader arms** play back too, slowly and weakly: their servos are geared for being moved by
+  hand. Playing sets the gripper's limits and the P/I/D gains in the servos' EEPROM, as lerobot
+  does for a follower; a leader works as before afterwards (lerobot turns its torque off).
+- **Download** saves a slot as CSV: a `#` comment line, the column names
+  (`t,shoulder_pan,shoulder_lift,elbow_flex,wrist_flex,wrist_roll,gripper`), then one row per
+  frame, 50 a second. **Upload** takes the same, with or without the `t` column, up to 30 s;
+  values outside the ranges are clamped.
+- **Not yet tested on an arm.**
+
+`POST /api/teach` with `{}` returns the state and the slots:
+`{"ok":true,"state":"playing","slot":1,"elapsed_s":3.6,"duration_s":12.4,"loop":true,"slots":[12.4,null,null]}`
+(states: `idle`, `recording` with `elapsed_s` and `max_s`, `to_start`, `playing`, `holding`).
+`{"record":true,"slot":N}`, `{"play":true,"slot":N}` (`"loop":true` to repeat), `{"stop":true}`,
+`{"relax":true}` and `{"delete":true,"slot":N}` do the rest; `"motor_bus":"RS485"` runs it on
+RS-485. `GET /api/teach/csv?slot=N` downloads a slot, and a file upload to
+`POST /api/teach/csv?slot=N` replaces it.
 
 ### CAN checks (v2 carrier)
 
