@@ -125,7 +125,8 @@ commands, and an arm can move fast and hard.
 
 ## Contributing
 
-Issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) has the checks to run,
+Questions and ideas: [Discussions](https://github.com/jrklab/Cereb/discussions). Issues and pull
+requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) has the checks to run,
 where things live in the repository, and the sign-off rule. Please follow the
 [code of conduct](CODE_OF_CONDUCT.md). Security reports: [SECURITY.md](SECURITY.md).
 

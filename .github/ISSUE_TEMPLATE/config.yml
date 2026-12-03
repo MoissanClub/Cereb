@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Question or idea
+    url: https://github.com/jrklab/Cereb/discussions
+    about: Ask how to set something up, share a build, or float an idea in Discussions.
   - name: Security problem
     url: https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability
     about: Report it privately through the repository's Security tab (see SECURITY.md), not in an issue.

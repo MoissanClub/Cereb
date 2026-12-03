@@ -1,6 +1,8 @@
 # Contributing
 
-Issues and pull requests are welcome.
+Issues and pull requests are welcome. Questions, ideas and show-and-tell go to
+[Discussions](https://github.com/jrklab/Cereb/discussions); issues are for bugs and feature
+requests.
 
 ## Before you open a pull request
 
