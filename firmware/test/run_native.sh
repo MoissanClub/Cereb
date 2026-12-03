@@ -19,3 +19,7 @@ g++ -std=c++11 -Wall -I src/motor -I src/transport test/native/test_can_batch.cp
 g++ -std=c++17 -Wall -I src/paired test/native/test_arm_calibration.cpp src/paired/arm_calibration.cpp \
     -o "$BIN/test_arm_calibration"
 "$BIN/test_arm_calibration"
+
+g++ -std=c++17 -Wall -I src/motor test/native/test_leap_crawl.cpp src/motor/leap_crawl_gait.cpp \
+    -o "$BIN/test_leap_crawl"
+"$BIN/test_leap_crawl"

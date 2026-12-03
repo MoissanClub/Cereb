@@ -161,7 +161,8 @@ def decode_node_list_reply(payload: bytes) -> list:
 
 # Mirrors config.h's DeviceType and Role enums, for printing node-list entries.
 DEVICE_CAN_BUS = 0x10  # a wireless CAN node (config.h DeviceType)
-DEVICE_TYPE_NAMES = {0x01: "SO101_ARM", 0x02: "LEAP_HAND", DEVICE_CAN_BUS: "CAN_BUS", 0xFE: "MOCK"}
+DEVICE_TYPE_NAMES = {0x01: "SO101_ARM", 0x02: "LEAP_HAND", 0x03: "OTHER", DEVICE_CAN_BUS: "CAN_BUS",
+                     0xFE: "MOCK"}
 ROLE_NAMES = {0: "AUTO", 1: "LEADER", 2: "FOLLOWER"}
 
 

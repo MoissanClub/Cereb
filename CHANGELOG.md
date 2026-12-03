@@ -10,6 +10,24 @@ boards on different protocol versions don't talk to each other.
 
 ## Unreleased
 
+- Actions: built-in programs a node runs from the dashboard (Tools tab, Configuration Mode),
+  started and stopped from the phone. The first is the LEAP Hand crawl, in two gaits (legs
+  together, or one at a time): set up the motors, open the hand, crawl 30 s, stand and hold.
+  The run stops (stands and holds) if the page goes away for 1.5 s; `POST /api/action`, and
+  `action ...` on USB serial. Quickstart: docs/quickstart/leap-crawl.md.
+  - **The crawl is back.** 0.8.0 removed it with controller mode, saying it was a port of
+    LEAP_Hand_API code under CC BY-NC 4.0. That was wrong: `leap_hand_walk.py` was written for
+    this project and only kept in a LEAP_Hand_API checkout; it's now marked Apache-2.0 there. The gait now clips to its own range
+    instead of a table from LEAP_Hand_API, and cites the LEAP Hand's recommended motor settings.
+  - Controller mode itself stays gone: no new node mode or saved setting, nothing runs at boot.
+  - The card lists only the actions for the robot picked on Setup.
+- Dashboard: **Arm type** is now **Robot**, shown in every node mode but CAN, with a new option
+  **Other (any servos)**: wired and wireless relay any servo bus, so there the robot is only a
+  name in the node list (`arm=OTHER`) and picks the Actions; choosing one no longer changes the
+  baud rate outside paired mode. Mock (no motors) is offered in paired mode only, and paired mode
+  refuses Other. API: `device_type` `OTHER` (0x03); left out, it's `MOCK` with `PAIRED` and
+  `OTHER` otherwise; a board saved as `MOCK` in wired or wireless mode reads back as `OTHER`.
+
 - Dashboard: the Scan bus results fit a phone; the table was wider than the screen and hid
   the **Test** buttons. Baud rates show as `1M`, `57.6k`.
 - Docs: phone screenshots of the dashboard's Setup tab in every node and Hub mode, the Tools

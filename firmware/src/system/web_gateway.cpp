@@ -12,6 +12,7 @@
 #include "motor/can_check.h"
 #include "motor/rs485_check.h"
 #include "motor/piper_watch.h"
+#include "motor/action_tool.h"
 #include "motor/servo_tool.h"
 #include "motor/uart_bus.h"
 #include "ota.h"
@@ -42,6 +43,7 @@ void WebGateway::begin() {
   server_.on("/api/piper", HTTP_POST, [this]() { handlePiper(); });
   server_.on("/api/rs485_selftest", HTTP_POST, [this]() { handleRs485SelfTest(); });
   server_.on("/api/servo", HTTP_POST, [this]() { handleServo(); });
+  server_.on("/api/action", HTTP_POST, [this]() { handleAction(); });
   server_.on("/api/reboot", HTTP_POST, [this]() { handleReboot(); });
   server_.on("/api/ota", HTTP_POST, [this]() { handleOtaDone(); }, [this]() { handleOtaUpload(); });
 }
@@ -90,6 +92,7 @@ void WebGateway::update() {
   }
   server_.handleClient();
   servo_tool::update();
+  action_tool::update();
   piper_watch::update();
 }
 
@@ -132,6 +135,7 @@ const char *deviceTypeName(DeviceType t) {
   switch (t) {
     case DEVICE_SO101_ARM: return "SO101_ARM";
     case DEVICE_LEAP_HAND: return "LEAP_HAND";
+    case DEVICE_OTHER:     return "OTHER";
     default:               return "MOCK";
   }
 }
@@ -235,14 +239,20 @@ void WebGateway::handleCanListen() {
   server_.send(200, "application/json", json);
 }
 
-// The servo test (motor/servo_tool.h) holds the bus UART while a servo is open; the scan and the
-// RS-485 check restart it. A servo holding torque stays put (409); one with torque off is closed.
+// The servo test (motor/servo_tool.h) and the Actions (motor/action_tool.h) hold the bus UART
+// while open; the scan and the RS-485 check restart it. Torque on stays put (409); torque off is
+// closed.
 bool WebGateway::freeMotorBus() {
   if (servo_tool::holding()) {
     server_.send(409, "application/json", "{\"error\":\"a servo is holding; release it first\"}");
     return false;
   }
+  if (action_tool::holding()) {
+    server_.send(409, "application/json", "{\"error\":\"an action is holding the hand; relax it first\"}");
+    return false;
+  }
   servo_tool::release();
+  action_tool::release();
   return true;
 }
 
@@ -250,6 +260,7 @@ bool WebGateway::freeMotorBus() {
 // never saved comes back here, so the page offers Save instead).
 void WebGateway::handleReboot() {
   servo_tool::release();
+  action_tool::release();
   Log.println("[web_gateway] reboot requested, settings unchanged");
   server_.send(200, "application/json", "{\"rebooting\":true}");
   // As in handleOtaDone(): close the connection and give the radio time to get the reply out.
@@ -265,7 +276,23 @@ void WebGateway::handlePiper() {
 
 void WebGateway::handleServo() {
   server_.sendHeader("Cache-Control", "no-store");
+  if (action_tool::holding()) {
+    server_.send(200, "application/json", "{\"ok\":false,\"error\":\"an action is holding the hand; relax it first\"}");
+    return;
+  }
+  action_tool::release();
   server_.send(200, "application/json", servo_tool::handleJson(server_.arg("plain")));
+}
+
+// One bus user at a time: a servo test holding torque keeps it; one with torque off is closed.
+void WebGateway::handleAction() {
+  server_.sendHeader("Cache-Control", "no-store");
+  if (servo_tool::holding()) {
+    server_.send(200, "application/json", "{\"ok\":false,\"error\":\"a servo test is holding; release it first\"}");
+    return;
+  }
+  servo_tool::release();
+  server_.send(200, "application/json", action_tool::handleJson(server_.arg("plain")));
 }
 
 void WebGateway::handleRs485SelfTest() {
@@ -307,9 +334,12 @@ void WebGateway::handleSettingsPost() {
   settings.role_pinned = static_cast<Role>(pick(
       "role_pinned", "AUTO",
       {{"AUTO", ROLE_UNCONFIGURED}, {"LEADER", ROLE_LEADER}, {"FOLLOWER", ROLE_FOLLOWER}}));
+  // Left out: MOCK in paired mode (as before OTHER existed), OTHER in the others.
+  const char *mode_name = doc["node_mode"] | "PAIRED";
   settings.device_type = static_cast<DeviceType>(pick(
-      "device_type", "MOCK",
-      {{"MOCK", DEVICE_MOCK}, {"SO101_ARM", DEVICE_SO101_ARM}, {"LEAP_HAND", DEVICE_LEAP_HAND}}));
+      "device_type", strcmp(mode_name, "PAIRED") == 0 ? "MOCK" : "OTHER",
+      {{"MOCK", DEVICE_MOCK}, {"SO101_ARM", DEVICE_SO101_ARM}, {"LEAP_HAND", DEVICE_LEAP_HAND},
+       {"OTHER", DEVICE_OTHER}}));
 
   settings.baud_rate = doc["baud_rate"] | 1000000;
 
@@ -338,6 +368,12 @@ void WebGateway::handleSettingsPost() {
     String err = "{\"error\":\"can_bitrate must be one of:";
     for (size_t i = 0; i < can_bitrate::kSupportedCount; i++) err += String(" ") + can_bitrate::kSupported[i];
     server_.send(400, "application/json", err + "\"}");
+    return;
+  }
+  if (settings.device_role == DEVICE_ROLE_NODE && settings.node_mode == NODE_MODE_PAIRED &&
+      settings.device_type == DEVICE_OTHER) {
+    server_.send(400, "application/json",
+                 "{\"error\":\"device_type OTHER can't run paired mode: paired supports SO101_ARM so far\"}");
     return;
   }
   if (settings.device_role == DEVICE_ROLE_NODE) {
@@ -423,6 +459,7 @@ void WebGateway::handleSettingsPost() {
   diag::event("settings saved (dashboard)");
   diag::loop();  // write it before the restart
   servo_tool::release();  // Run Mode starts from the servo's own settings, torque off
+  action_tool::release();
   server_.send(200, "application/json", "{\"saved\":true,\"rebooting\":true}");
   // As in handleOtaDone(): close the connection and give the radio time to get the reply out;
   // with only delay(200) the reply was lost about once in 20 saves (the save itself held).
@@ -575,6 +612,7 @@ void WebGateway::handleOtaDone() {
   diag::event("OTA upload: %u bytes written, rebooting into the new image", ota_bytes_);
   diag::loop();
   servo_tool::release();
+  action_tool::release();
   server_.send(200, "text/plain", "updated (" + String(ota_bytes_) + " bytes), rebooting...");
   // send() only hands the reply to the TCP stack; close the connection and give the radio
   // time to get it out before the restart cuts it off (the reply was seen lost otherwise).

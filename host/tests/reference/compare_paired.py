@@ -88,7 +88,11 @@ def check_packets():
     fw = [bytes.fromhex(l) for l in subprocess.run([exe], capture_output=True, text=True, check=True).stdout.split()]
     import scservo_sdk as scs
     master, slave = pty.openpty()
-    port = scs.PortHandler(os.ttyname(slave)); port.openPort(); port.setBaudRate(1_000_000)
+    port = scs.PortHandler(os.ttyname(slave))
+    # A PTY has no wire, so its baud rate changes no byte. A standard rate, because macOS can't
+    # set a custom one such as 1,000,000 on a PTY ("Inappropriate ioctl for device").
+    port.baudrate = 115200
+    port.openPort()
     ph = scs.PacketHandler(0)
     sdk = []
     for addr, ln in [(56, 2), (56, 6), (9, 4)]:

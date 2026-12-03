@@ -101,6 +101,47 @@ class FakeServo:
                 "speed_limit_dps": self.speed, "torque_limit": self.tl, "held": held}
 
 
+class FakeAction:
+    """/api/action: the LEAP Hand crawl on a clock (ramp 1 s, crawl 30 s, stand 1.5 s), stopping
+    like the board when the page stops asking."""
+    ACTIONS = [{"id": "LEAP_CRAWL", "arm": "LEAP_HAND", "robot": "LEAP Hand", "name": "Crawl, legs together"},
+               {"id": "LEAP_CRAWL_WAVE", "arm": "LEAP_HAND", "robot": "LEAP Hand", "name": "Crawl, one leg at a time"}]
+
+    def __init__(self):
+        self.state, self.action, self.t0, self.last = "idle", None, 0.0, 0.0
+
+    def tick(self, now):
+        if self.state == "crawl" and now - self.last > 1.5:
+            self.state, self.t0 = "stand", now
+        for state, length, nxt in (("ramp", 1.0, "crawl"), ("crawl", 30.0, "stand"), ("stand", 1.5, "holding")):
+            if self.state == state and now - self.t0 >= length:
+                self.state, self.t0 = nxt, self.t0 + length
+
+    def handle(self, req):
+        now = time.monotonic()
+        self.tick(now)
+        self.last = now
+        out = {"ok": True}
+        if "start" in req and req.get("arm") not in (None, "LEAP_HAND"):
+            out = {"ok": False, "error": "this action is for the LEAP Hand"}
+        elif "start" in req:
+            self.action, self.state, self.t0 = req["start"], "ramp", now
+        elif req.get("stop") and self.state in ("ramp", "crawl"):
+            self.state, self.t0 = "stand", now
+        elif req.get("relax"):
+            self.state = "idle"
+        elif req.get("check"):
+            out["motors"] = [{"id": i, "ok": True, "deg": [0, 12, 8, 20][i % 4] if i < 12 else -30,
+                              "torque": self.state == "holding"} for i in range(16)]
+        out["actions"] = self.ACTIONS
+        out["state"] = self.state
+        if self.action:
+            out["action"] = self.action
+        if self.state == "crawl":
+            out["elapsed_s"], out["duration_s"] = int(now - self.t0), 30
+        return out
+
+
 def fake_piper(req):
     """/api/piper: a resting PiPER, joint 1 swaying, joint 3 slightly past its limit."""
     if req.get("release"):
@@ -132,6 +173,7 @@ def main():
     args = ap.parse_args()
     info, settings = make_state(args)
     servo = FakeServo()
+    action = FakeAction()
 
     class Handler(BaseHTTPRequestHandler):
         def reply(self, body, ctype="application/json", code=200):
@@ -185,6 +227,8 @@ def main():
                 self.reply({"rebooting": True})
             elif path == "/api/servo":
                 self.reply(servo.handle(json.loads(body)))
+            elif path == "/api/action":
+                self.reply(action.handle(json.loads(body)))
             elif path == "/api/piper":
                 self.reply(fake_piper(json.loads(body)))
             elif path in CANNED:

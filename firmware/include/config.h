@@ -100,6 +100,8 @@ enum MessageType : uint8_t {
 enum DeviceType : uint8_t {
   DEVICE_SO101_ARM = 0x01,  // Feetech STS3215, 6 DOF
   DEVICE_LEAP_HAND = 0x02,  // Dynamixel XC330, 16 DOF
+  DEVICE_OTHER     = 0x03,  // any other robot (wired and wireless modes relay any servo bus): a
+                            // label for the node list; not runnable in paired mode
   DEVICE_CAN_BUS   = 0x10,  // a node relaying its CAN bus (wireless CAN), whatever arm is on it:
                             // reported in MSG_HUB_REGISTER so the PC bridge offers slcan for it
   DEVICE_MOCK      = 0xFE,  // Phase 1 bring-up target, no real motors (not part of the spec's
