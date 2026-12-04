@@ -4,6 +4,10 @@ Move an [SO-101](https://github.com/TheRobotStudio/SO-ARM100) arm by hand while 
 records it, then tap Play and the arm repeats the motion by itself, once or in a loop. All from
 your phone; no PC.
 
+**Watch it** (43 s, one take in real time: the arm on the left, the phone page on the right):
+
+[![Teach and replay on an SO-101: the arm and the phone page](https://img.youtube.com/vi/mshcZwIXSrA/hqdefault.jpg)](https://youtu.be/mshcZwIXSrA)
+
 ## What you need
 
 - **One board** on the arm's servo bus ([which boards](../../README.md#hardware)).
