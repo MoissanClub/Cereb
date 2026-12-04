@@ -63,13 +63,13 @@ before relying on it.
 
 ## Hardware
 
-| Board | Chip | Motor buses | Firmware image |
-|---|---|---|---|
-| [Seeed Bus Servo Driver Board for XIAO](https://www.seeedstudio.com/Bus-Servo-Driver-Board-for-XIAO-p-6413.html) with a XIAO ESP32-C3 | ESP32-C3 | TTL | `seeed-bus-servo-xiao-c3` |
-| The same with a XIAO ESP32-C5 (not yet run on hardware) | ESP32-C5, 2.4 + 5 GHz | TTL | `seeed-bus-servo-xiao-c5` |
-| [Waveshare Bus Servo Driver HAT (A)](https://www.waveshare.com/bus-servo-driver-hat-a.htm) | ESP32 | TTL | `ws-bus-servo-hat-a` |
-| [Cereb carrier v2](hardware/carrier-v2/README.md) (open hardware, build it yourself) with a XIAO ESP32-C3 | ESP32-C3 | TTL, RS-485, CAN | `cereb-carrier-v2-c3` |
-| Cereb carrier v2 with a XIAO ESP32-C5 | ESP32-C5, 2.4 + 5 GHz | TTL, RS-485, CAN | `cereb-carrier-v2-c5` |
+| | Board | Chip | Motor buses | Firmware image |
+|---|---|---|---|---|
+| <img src="docs/images/board-seeed-bus-servo-xiao.jpg" width="70" alt="Seeed Bus Servo Driver Board with a XIAO ESP32-C3"> | [Seeed Bus Servo Driver Board for XIAO](https://www.seeedstudio.com/Bus-Servo-Driver-Board-for-XIAO-p-6413.html) with a XIAO ESP32-C3 | ESP32-C3 | TTL | `seeed-bus-servo-xiao-c3` |
+| | The same with a XIAO ESP32-C5 (not yet run on hardware) | ESP32-C5, 2.4 + 5 GHz | TTL | `seeed-bus-servo-xiao-c5` |
+| <img src="docs/images/board-ws-bus-servo-hat-a.jpg" width="130" alt="Waveshare Bus Servo Driver HAT (A)"> | [Waveshare Bus Servo Driver HAT (A)](https://www.waveshare.com/bus-servo-driver-hat-a.htm) | ESP32 | TTL | `ws-bus-servo-hat-a` |
+| <img src="docs/images/board-cereb-carrier-v2.jpg" width="125" alt="Cereb carrier v2 with a XIAO ESP32-C5"> | [Cereb carrier v2](hardware/carrier-v2/README.md) (open hardware, build it yourself) with a XIAO ESP32-C3 | ESP32-C3 | TTL, RS-485, CAN | `cereb-carrier-v2-c3` |
+| | Cereb carrier v2 with a XIAO ESP32-C5 (pictured) | ESP32-C5, 2.4 + 5 GHz | TTL, RS-485, CAN | `cereb-carrier-v2-c5` |
 
 A Hub needs no motor bus: a bare XIAO ESP32-C3 or C5 works, with the carrier image for its chip.
 Pins and details: [docs/boards.md](docs/boards.md).
