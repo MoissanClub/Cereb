@@ -35,7 +35,7 @@ The host tools need Python 3.10 or later and [pyserial](https://pyserial.readthe
 (installed with them):
 
 ```bash
-git clone https://github.com/jrklab/Cereb.git
+git clone https://github.com/MoissanClub/Cereb.git
 cd Cereb
 pip install -e host
 ```
@@ -67,7 +67,7 @@ Plug the board in and look for the port that appears:
 ## Flashing a release image
 
 1. **Download** the board's `cereb-X.Y.Z-<board>-full.bin` from the
-   [releases](https://github.com/jrklab/Cereb/releases) (file names:
+   [releases](https://github.com/MoissanClub/Cereb/releases) (file names:
    [ota-and-releases.md](ota-and-releases.md#release-images)).
 2. **Write it at 0x0:**
 

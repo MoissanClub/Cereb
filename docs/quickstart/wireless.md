@@ -43,7 +43,7 @@ flowchart LR
 5. **Install the Cereb tools** on the PC:
 
    ```bash
-   git clone https://github.com/jrklab/Cereb.git
+   git clone https://github.com/MoissanClub/Cereb.git
    pip install -e Cereb/host
    ```
 

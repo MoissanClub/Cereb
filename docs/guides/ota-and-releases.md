@@ -8,7 +8,7 @@ settings. A new board, or one on older firmware, is flashed over USB once
 
 ## Release images
 
-Each [GitHub Release](https://github.com/jrklab/Cereb/releases) (from 0.6.0) has, per released
+Each [GitHub Release](https://github.com/MoissanClub/Cereb/releases) (from 0.6.0) has, per released
 board:
 
 - **`cereb-X.Y.Z-<board>.bin`:** the app, for updates over WiFi (this page).

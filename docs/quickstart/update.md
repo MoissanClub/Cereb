@@ -6,7 +6,7 @@ new board is flashed over USB once.
 ## Update over WiFi
 
 1. **Download** the plain `.bin` for your board from the latest
-   [release](https://github.com/jrklab/Cereb/releases) (not the `-full.bin`):
+   [release](https://github.com/MoissanClub/Cereb/releases) (not the `-full.bin`):
 
    | Board | File |
    |---|---|

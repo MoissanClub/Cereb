@@ -37,7 +37,7 @@ It's a few Mbit/s: enough for control, SSH and web pages, not for video.
 4. **Install the Cereb tools** on the PC:
 
    ```bash
-   git clone https://github.com/jrklab/Cereb.git
+   git clone https://github.com/MoissanClub/Cereb.git
    pip install -e Cereb/host
    ```
 
