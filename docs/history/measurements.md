@@ -946,3 +946,44 @@ Moved from docs/guides/usb-wifi.md on 2026-12-01.
   `utunN`) when the Mac was already on the dongle's network. `route delete` then took `en0`'s own
   LAN route with it. If a Mac is left like that (no `192.168.1 ... en0` line in `netstat -rn`),
   turning its Wi-Fi off and on restores it.
+
+## Paired mode, still and moving (2027-01-01, firmware 0.9.0)
+
+Leader: carrier v2 with a XIAO ESP32-C3; follower: carrier v2 with a XIAO ESP32-C5; both SO-101
+arms calibrated with lerobot. 2.4 GHz channel 1, the leader's Auto pick (its scan saw 15
+networks nearby). Nothing written to a servo from the PC; the follower copied the leader as
+usual.
+
+- **Two ways of counting:**
+  - **Board counters:** both nodes' `[status]` lines on USB, timestamped on the PC; "poses
+    sent" and "poses received" interpolated to the same PC times before comparing (without that,
+    the two boards' 2 s status intervals skew a 5-minute count by up to ±0.7%);
+  - **Monitor Hub** (XIAO ESP32-C5, monitor mode, group 0, next to the follower):
+    `host/experiments/bench_latency.py paired`, as on 2026-10-28. Delivery from the pose
+    sequence numbers it hears; gaps from its arrival times at the PC. It counts what reaches the
+    Hub, not what the follower received.
+- **Moving:** the leader moved by hand for two 2-minute stretches, 20 s apart, with big moves and
+  the gripper opening and closing.
+
+| Run | Poses delivered | Feedback delivered | Longest pose gap (p99) | Round trip median (p99, max) | Pose to servo write, avg (max) |
+|---|---|---|---|---|---|
+| Still, counters, 3 × 5 min (a Hub in dongle mode nearby, below) | 99.63 / 99.78 / 99.74% | 99.64 / 99.92 / 99.90% | | 1.14 ms (9-12, 14.9) | 0.38 ms (4.7) |
+| Moving, person between the arms, counters (dongle Hub) | 98.44 / 98.84% | 97.27 / 98.75% | | 1.0-1.1 ms (9-10, 10.7) | 0.38-0.92 ms (2.1) |
+| **Still, nobody near, monitor Hub, 5 min** | **99.93%** (10 missed of 14,986) | 99.92% | 52 ms (22.9) | 1.06-1.17 ms (5.5-5.7, 11.4) | **0.37 ms (0.67)** |
+| Moving, person between the arms, monitor Hub | 98.89 / 99.82% | 98.66 / 99.19% | 60 ms (23-40) | 1.1 ms (6-13, 27.6) | 0.43 ms (2.0), whole run |
+| **Moving, person to the side, monitor Hub** | **99.81 / 99.88%** | 99.95 / 99.86% | 60 ms (22-23) | 1.15 ms (5-11, 13.0) | **0.37 ms (1.5)**, whole run |
+
+- **A person between the boards costs about 1% of poses,** moving or not: the 20 s rest between
+  the two moving stretches lost as much (98.86%) as the moving ones. Moving the leader from the
+  side cost almost nothing. The longest gap stayed at 60-74 ms (three or four poses).
+- **The follower's timing doesn't change with motion:** 0.37 ms average from a pose's arrival to
+  the servo write, still or moving. (One early moving stretch, the first after the leader's arm
+  had been off, rose to 1.4 ms average and fell back over 90 s; it didn't repeat.)
+- **A Hub left in dongle mode** scanning for a WiFi network that isn't in range was powered
+  during the counter runs. Its effect wasn't separated from the person's: the moving losses came
+  back with the Hub silent.
+- **Leader movement to the follower's goal,** estimated from these parts (not measured end to
+  end): about 12 ms average, most of it the wait for the leader's next 20 ms read.
+- **Opening a C3/C5 port on macOS resets the board** even with DTR/RTS cleared, as does closing
+  it: keep both ports open for a whole run, and expect the follower to soft-start to the
+  leader's pose when it's opened.
