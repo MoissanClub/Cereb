@@ -3,6 +3,10 @@
 Move a leader arm by hand and a follower arm copies it, with no PC and no cables between the
 arms. Each arm has a **node**; the two find each other by radio when they're powered up.
 
+**Watch it** (22 s; the setup and the first moves sped up, the egg in real time):
+
+[![Two SO-101 arms, no PC: the follower copies the leader and picks up an egg](https://img.youtube.com/vi/7uW6UmKKwzk/hqdefault.jpg)](https://youtu.be/7uW6UmKKwzk)
+
 ```mermaid
 flowchart LR
   L["Leader arm"] --- N1["Node"] -.-|radio, 50 times a second| N2["Node"] --- F["Follower arm"]
