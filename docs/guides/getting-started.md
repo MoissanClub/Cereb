@@ -10,7 +10,7 @@
   | Cereb carrier v2 with a XIAO ESP32-C3 ([`hardware/carrier-v2/`](../../hardware/carrier-v2/README.md)) | `cereb-carrier-v2-c3` | `v2` | TTL, RS-485 and CAN; run on hardware in wired mode, as a paired-mode [SO-101](https://github.com/TheRobotStudio/SO-ARM100) follower and on CAN. Called `cereb-carrier-v2` up to 0.7.0 |
   | Cereb carrier v2 with a XIAO ESP32-C5 | `cereb-carrier-v2-c5` | `v2` | as the C3 carrier, plus [ESP-NOW](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/network/esp_now.html) on 2.4 or 5 GHz ([configuring.md](configuring.md#wifi-band)) |
   | [Waveshare Bus Servo Driver HAT (A)](https://www.waveshare.com/bus-servo-driver-hat-a.htm) | `ws-bus-servo-hat-a` | `A` | ESP32-WROOM-32; run on hardware as a paired-mode SO-101 leader |
-  | [Seeed Bus Servo Driver Board for XIAO](https://www.seeedstudio.com/Bus-Servo-Driver-Board-for-XIAO-p-6413.html) with a XIAO ESP32-C3 or C5 | `seeed-bus-servo-xiao-c3`, `seeed-bus-servo-xiao-c5` | `v1` | TTL only (automatic direction); C3 run on hardware (2026-11-29), C5 not yet. Open the board's JP1/JP2 jumpers (its own USB-UART) with a XIAO fitted |
+  | [Seeed Bus Servo Driver Board for XIAO](https://www.seeedstudio.com/Bus-Servo-Driver-Board-for-XIAO-p-6413.html) with a XIAO ESP32-C3 or C5 | `seeed-bus-servo-xiao-c3`, `seeed-bus-servo-xiao-c5` | `v1` | TTL only (automatic direction); C3 and C5 both run on hardware. Open the board's JP1/JP2 jumpers (its own USB-UART) with a XIAO fitted |
 
   - **A Hub on a bare XIAO** (no carrier) uses the carrier image for its chip:
     `cereb-carrier-v2-c3` or `cereb-carrier-v2-c5`.
