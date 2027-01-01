@@ -8,6 +8,11 @@ Use it instead of a USB servo adapter such as a ROBOTIS U2D2 or a Feetech URT-1:
 robot unchanged, without a USB cable to it. A leader arm can also drive a follower arm directly,
 with no PC at all.
 
+<a href="https://youtu.be/7uW6UmKKwzk"><img src="https://img.youtube.com/vi/7uW6UmKKwzk/hqdefault.jpg" width="480" alt="Video: two SO-101 arms with no PC; the follower copies the leader and picks up an egg"></a>
+
+**Watch:** [two SO-101 arms, no PC, picking up an egg](https://youtu.be/7uW6UmKKwzk) (22 s) ·
+[teach and replay from a phone](https://youtu.be/mshcZwIXSrA) (43 s)
+
 ```mermaid
 flowchart TB
   subgraph paired ["Paired: no PC"]
