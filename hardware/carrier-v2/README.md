@@ -102,7 +102,7 @@ The script:
   - signals: TX/RX (UART), CTX/CRX (CAN).
 - **Firmware rules:** see spec §3.1.
   - Enable only one UART receiver (TTL or RS-485) at a time.
-  - PAIR (SW1) is GPIO9, the same pin as the XIAO's BOOT button: holding it during power-up or reset enters download mode.
+  - PAIR (SW1) is D9 (GPIO9). With a XIAO ESP32-C3 that is also the chip's boot pin, the same as the XIAO's BOOT button: holding PAIR during power-up or reset enters download mode. With a XIAO ESP32-C5 the boot pin is GPIO28, on the XIAO's own BOOT button only: PAIR still works as the Cereb button once the board runs, but only the XIAO's BOOT enters download mode.
 - **Watch items for this spin** (spec §5A):
   - Q1 temperature at full arm current;
   - buck behaviour at 5–6 V input;

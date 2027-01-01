@@ -15,7 +15,7 @@ limitations").
   means depends on the arm (hold, or torque off only where nothing falls); 0xFF is kept free for
   its message.
 - **Not yet tested on hardware:** a real RS-485 servo; 5 GHz CAN, CAN link loss and two CAN nodes
-  on one Hub; the Seeed bus servo board with a XIAO ESP32-C5.
+  on one Hub.
 - **Carrier v3** (planned board): [hardware/carrier-v3/](../hardware/carrier-v3/README.md).
 
 The sections below are the record of the RS-485 and CAN work: goals, designs, test procedures
