@@ -377,7 +377,8 @@ callback (§6.5).
 
 Kept visible so nobody builds on them by mistake:
 
-- No emergency stop: a stop for every node at once (a button, or the PC) is on the
-  [roadmap](roadmap.md); its message number, 0xFF, is kept free ([protocol.md](protocol.md)).
+- No wireless stop: a stop for every node at once (a button, the phone or the PC) and a motor
+  guard are planned ([roadmap.md](roadmap.md), "Wireless stop and motor guard"); the stop's
+  message number, 0xFF, is kept free ([protocol.md](protocol.md)).
 - Torque feedback (§4.1).
 - Paired mode for the LEAP Hand, and paired mode with a CAN follower ([roadmap.md](roadmap.md)).

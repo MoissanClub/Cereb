@@ -11,15 +11,136 @@ limitations").
   50 Hz feedback) into torque limits on the leader's servos, as lerobot's
   `lerobot/teleoperators/torque_feedback.py` does, with no PC ([architecture.md](architecture.md) §4.1).
 - **Paired mode for the LEAP Hand** (16 Dynamixel joints).
-- **An emergency stop:** every node stops its arm at once, from a button or the PC. What "stop"
-  means depends on the arm (hold, or torque off only where nothing falls); 0xFF is kept free for
-  its message.
+- **A wireless stop and a motor guard:** every node stops its arm at once, from a button, the
+  phone or the PC, and the node watches its motors for overload, heat and stalls
+  ("Wireless stop and motor guard", below).
 - **Not yet tested on hardware:** a real RS-485 servo; 5 GHz CAN, CAN link loss and two CAN nodes
   on one Hub.
 - **Carrier v3** (planned board): [hardware/carrier-v3/](../hardware/carrier-v3/README.md).
 
-The sections below are the record of the RS-485 and CAN work: goals, designs, test procedures
-and results, kept where the code and guides cite them.
+The sections below are the plan for the wireless stop and motor guard, then the record of the
+RS-485 and CAN work: goals, designs, test procedures and results, kept where the code and guides
+cite them.
+
+## Wireless stop and motor guard (planned)
+
+**Goal:** a node that stops its arm on a wireless command, and guards its motors against
+overload, heat and stalls, with no PC involved. Proposed 2026-12-31; nothing built yet.
+
+**Not an emergency stop.** A firmware feature on a radio link is not an E-stop in the sense of
+ISO 13850 or ISO 13849, and Cereb isn't certified for use around people (README, "Safety").
+The docs and the dashboard call it a **wireless stop**. A real power switch stays within reach;
+a hardware power cut is step 3.
+
+**Why on the node:**
+
+- It sits on the motor bus, sees every servo reply, has a radio, and runs without the PC. The
+  usual failures are on the PC side: Python hangs, a bad policy output, a laptop going to sleep.
+- **Already there:**
+  - message number 0xFF, reserved for a stop ([protocol.md](protocol.md));
+  - the SO-101 gripper's protection registers, set in paired mode (`paired/so101_arm.cpp`:
+    50% max torque, protection current, 25% torque when overloaded);
+  - servo error flags (overload, overheat, voltage) counted from every reply
+    (`feetech_packet.h`, `paired_mesh.cpp`);
+  - the follower's load at 50 Hz in paired mode;
+  - stop-and-hold when the page goes away for 1.5 s (`servo_tool`, `action_tool`), and a
+    follower that holds when the leader is lost;
+  - the PiPER's per-joint current and temperature, decoded by "Watch a PiPER" (`piper_watch.h`).
+- The servos' own protections work per servo, and most arms run on the defaults. The node can
+  add rules that need the whole arm: stalls (goal against present position), temperature trends,
+  a PC that stopped sending, goal jumps.
+
+### What "stop" does, per robot
+
+| Robot | Stop action | Why |
+|---|---|---|
+| SO-101 | Hold: goal = present position, torque on, torque limit lowered | Torque off drops a raised arm |
+| LEAP Hand | Torque off | Nothing falls |
+| AgileX PiPER | Stop forwarding motion frames; the arm holds, enabled | `DisableArm`, `EmergencyStop` and `ResetPiper` cut power and a raised arm falls ("Testing on the PiPER") |
+| Unknown robot (raw wired or wireless bridging) | Stop forwarding writes | The node doesn't know what's safe |
+
+After a stop the node ignores every new goal, from the PC, the Hub or a leader, until it's
+resumed.
+
+### Step 1: wireless stop (firmware only)
+
+- **Sources:** a stop remote (a Cereb board with a large button, on a battery); a Stop button on
+  every board's page; the PC (a `cereb` command through the Hub, and `stop` on USB serial); the
+  node's own button.
+- **Message:** `MSG_STOP` = 0xFF, broadcast to the group.
+  - Fields after the header: `kind` (1 byte: `STOP` or `ALIVE`), `source` (1 byte: remote,
+    page, PC, node), `seq` (2 bytes, newer wins).
+  - `STOP` repeats every 20 ms while the button is held, and for 1 s after, so one lost packet
+    doesn't matter (broadcasts have no retries).
+  - No `RESUME` message: resuming is local only (below).
+- **Supervised mode** (a setting, off by default): the remote sends `ALIVE` every 50 ms, and a
+  node that hears nothing for 200 ms stops. Jamming, a flat battery or a remote out of range then
+  stops the arm.
+- **Latched:** a stopped node stays stopped. It resumes only on a deliberate action: a 2 s press
+  of the node's button, or Resume on its page. A paired follower then moves slowly to the leader,
+  as it already does after a dropout.
+- **Shown:** the LED (where the board has one), the page, the PC bridge's status line, and the
+  diagnostics report, with the source of the stop.
+- **Security:** ESP-NOW isn't encrypted here ([SECURITY.md](../SECURITY.md)). A forged `STOP`
+  only stops the arm; with no `RESUME` message, nothing over the air can restart it.
+- **Target:** under 50 ms from the button to the servo write. Estimate: radio a few ms, the
+  node's loop, about 1-2 ms on a 1 Mbaud bus. To be measured.
+- **Compatibility:** older boards ignore 0xFF, so a group needs every board updated; the page
+  shows whether a node supports the stop.
+
+### Step 2: motor guard
+
+- **At boot:** set and read back protections on every joint, not only the gripper: max torque,
+  protection current, overload torque, temperature limit, voltage limits. The page shows them.
+- **Watch:**
+  - error flags in every reply (passive, in every mode);
+  - load and position at 50 Hz where the node owns the bus (paired mode, Actions);
+  - temperature about once a second;
+  - in wired and wireless bridging, the PC owns the bus: the node reads what the PC asks for, and
+    its own reads go only in gaps that don't break lerobot's timing (to be measured first).
+- **Rules, per joint, with time windows:**
+  - load above a threshold for longer than a set time;
+  - temperature within 5 °C of its limit;
+  - stall: goal and present position far apart, under high load;
+  - speed above a limit;
+  - supply voltage sagging.
+- **Graded response:** warn (page, LED, PC status), then lower the torque limit, then hold, then
+  the robot's stop action.
+- **Optional, off by default:** clamp goal positions to the calibration's limits, and limit how
+  far a goal can jump per step. This changes what lerobot commands, so it stays opt-in and every
+  clamp is counted.
+- **Log:** each trip with its joint, rule and values, in the diagnostics report.
+- **False trips:** a gripper holding an object reports overload in every reply while it lasts
+  (`feetech_packet.h`). Overload flags alone never trip a stop; the rules need a time window.
+
+### Step 3: a hardware power cut (carrier v3)
+
+- A switch on the motor power, driven by the ESP32.
+- A wired, normally closed stop-button input that cuts the power even if the firmware hangs.
+- A hardware watchdog.
+- For arms that fall without power: hold first, then cut after a delay.
+- Changes the v3 plan: today its TTL and RS-485 ports are always on, with no switch
+  ([hardware/carrier-v3/](../hardware/carrier-v3/README.md)).
+
+### Tests
+
+- **Fault injection:** the fake servos (`host/cereb/tools/fake_dynamixel.py`, the mock motor
+  protocol) report overload, heat and stalls on cue.
+- **Bench stall:** an SO-101 gripper closing on a block, guard on and off; temperature logged.
+- **Stop latency:** button to servo write, from timestamps, and from a video of the arm.
+- **Radio loss:** the remote switched off, out of range, and its battery pulled, in supervised
+  mode.
+- **False trips:** a week of ordinary teleop and lerobot recording with the guard on; every trip
+  logged and reviewed.
+
+### Open questions
+
+- **Stop remote:** a dedicated button board, or the phone page first? Recommended: the page and
+  the node's button first (no new hardware), then a button board.
+- **SO-101 default:** hold at a lowered torque limit (recommended), or torque off?
+- **Lowered torque limit on hold:** enough to hold a raised SO-101 against gravity; to be
+  measured per joint.
+
 
 ## RS-485 support (carrier v2)
 
