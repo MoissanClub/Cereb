@@ -30,7 +30,7 @@ report.
 5. **Tap Download diagnostics.** Your phone saves a file `cereb-diagnostics-<board>-XXXX.json`.
    If the board crashed, also tap **Crash dump**, which saves a `.core` file.
 
-6. **Report it:** open a [bug report](https://github.com/jrklab/Cereb/issues/new/choose),
+6. **Report it:** open a [bug report](https://github.com/MoissanClub/Cereb/issues/new/choose),
    describe what you were doing and what happened, and attach the file(s). If GitHub won't take
    a file, zip it first.
 
